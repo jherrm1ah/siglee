@@ -1,0 +1,5 @@
+date,type,item,qty,unit_price,cost,party,ref,time
+2026-11-24,purchase,tomato,2,4500,,My supplier,,
+2026-11-24,sale,stew pack,25,1500,1200,,,
+2026-11-24,credit,catering,1,20000,,A customer,,
+2026-11-28,soldout,bread,0,0,,,,14:00

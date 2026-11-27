@@ -1,0 +1,139 @@
+/**
+ * The collective: anonymous signals from many shops, and the patterns no
+ * single shop could see. Only signals (item, rounded band, period, city) are
+ * ever stored or compared; never anyone's records.
+ *
+ * Until enough real shops contribute, Siglee starts from clearly labelled
+ * SAMPLE signals (generated here, deterministically) so the collective can be
+ * seen working. Real signals shared from the app are added on top.
+ */
+import { band, type Signal } from "./analyze.ts";
+
+export interface StoredSignal extends Signal {
+  country: string;
+  /** Sample (demo) data or shared by a real shop. */
+  sample: boolean;
+  at: number;
+}
+
+export const CITIES: { city: string; country: string }[] = [
+  { city: "Lagos", country: "Nigeria" },
+  { city: "Ibadan", country: "Nigeria" },
+  { city: "Kaduna", country: "Nigeria" },
+  { city: "Nairobi", country: "Kenya" },
+  { city: "Mombasa", country: "Kenya" },
+  { city: "Accra", country: "Ghana" },
+  { city: "Jakarta", country: "Indonesia" },
+  { city: "Surabaya", country: "Indonesia" },
+  { city: "Dhaka", country: "Bangladesh" },
+  { city: "São Paulo", country: "Brazil" },
+  { city: "Mexico City", country: "Mexico" },
+];
+
+const countryOf = (city: string) => CITIES.find((c) => c.city === city)?.country ?? "";
+
+/**
+ * Sample world (demo data): tomato costs rising in Lagos, Nairobi and Jakarta;
+ * cooking oil rising in São Paulo, Mexico City and Jakarta; flour and rice
+ * steady; Friday/Saturday demand for bread and meals selling out in many cities.
+ */
+export function sampleSignals(now = Date.parse("2026-11-27T12:00:00Z")): StoredSignal[] {
+  let seed = 42;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const out: StoredSignal[] = [];
+  const add = (item: string, city: string, p: number, kind: Signal["kind"] = "cost", period = "2 weeks") => {
+    const b = kind === "demand" ? { band: "+sells out", mid: 1 } : band(p);
+    out.push({ item, kind, band: b.band, mid: b.mid, period, city, country: countryOf(city), sample: true, at: now - Math.floor(rnd() * 10) * 86_400_000 });
+  };
+  const spread = (base: number, w = 6) => base + (rnd() * 2 - 1) * w;
+  const shopsIn = (city: string) => ({ Lagos: 34, Nairobi: 26, Jakarta: 30, Ibadan: 18, Kaduna: 16, Mombasa: 12, Accra: 14, Surabaya: 16, Dhaka: 18, "São Paulo": 16, "Mexico City": 14 })[city] ?? 10;
+  for (const { city } of CITIES) {
+    const n = shopsIn(city);
+    const rising = ["Lagos", "Nairobi", "Jakarta"].includes(city);
+    for (let i = 0; i < Math.round(n * 0.55); i++) add("tomato", city, rising ? spread(21) : spread(2, 5));
+    const oil = ["São Paulo", "Mexico City", "Jakarta"].includes(city);
+    for (let i = 0; i < Math.round(n * 0.3); i++) add("cooking oil", city, oil ? spread(13, 4) : spread(1, 4));
+    for (let i = 0; i < Math.round(n * 0.3); i++) add("flour", city, spread(1, 4));
+    for (let i = 0; i < Math.round(n * 0.25); i++) add("rice", city, spread(2, 3));
+    if (rnd() < 0.85) for (let i = 0; i < Math.round(n * 0.2); i++) add("bread", city, 0, "demand", "Friday");
+  }
+  return out;
+}
+
+/** How many distinct shops the sample world stands for (each contributes several signals). */
+export const SAMPLE_SHOPS = 214;
+
+export interface Discovery {
+  id: string;
+  item: string;
+  kind: Signal["kind"];
+  title: string;
+  /** Cities where the signal is strong. */
+  cities: string[];
+  countries: string[];
+  signals: number;
+  /** Typical change across those cities, as a rounded band. */
+  band: string;
+  agreement: "High" | "Medium";
+  /** Whether any real (non-sample) signals are part of it. */
+  live: number;
+}
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length ? s[Math.floor(s.length / 2)]! : 0;
+};
+
+/** Patterns across everyone's signals: something rising in several cities at once. */
+export function discover(signals: StoredSignal[]): Discovery[] {
+  const out: Discovery[] = [];
+  const byItem = new Map<string, StoredSignal[]>();
+  for (const s of signals) byItem.set(`${s.kind}|${s.item}`, [...(byItem.get(`${s.kind}|${s.item}`) ?? []), s]);
+  for (const [key, ss] of byItem) {
+    const [kind, item] = key.split("|") as [Signal["kind"], string];
+    const byCity = new Map<string, StoredSignal[]>();
+    for (const s of ss) byCity.set(s.city, [...(byCity.get(s.city) ?? []), s]);
+    if (kind === "cost") {
+      const strong = [...byCity].filter(([, xs]) => xs.length >= 3 && median(xs.map((x) => x.mid)) >= 10);
+      if (strong.length < 2) continue;
+      const mids = strong.flatMap(([, xs]) => xs.map((x) => x.mid));
+      const agree = strong.flatMap(([, xs]) => xs).filter((x) => x.mid >= 10).length / strong.flatMap(([, xs]) => xs).length;
+      const countries = [...new Set(strong.map(([c]) => countryOf(c) || c))];
+      const cities = strong.map(([c]) => c).sort((a, b) => (byCity.get(b)?.length ?? 0) - (byCity.get(a)?.length ?? 0));
+      const continents = new Set(countries.map(continentOf)).size;
+      out.push({
+        id: `cost:${item}`,
+        item,
+        kind,
+        title: `${cap(item)} prices rising in ${cities.length} cities${continents > 1 ? ` on ${continents} continents` : ""} at once`,
+        cities,
+        countries,
+        signals: strong.reduce((n, [, xs]) => n + xs.length, 0),
+        band: band(median(mids)).band,
+        agreement: agree >= 0.75 ? "High" : "Medium",
+        live: strong.flatMap(([, xs]) => xs).filter((x) => !x.sample).length,
+      });
+    } else {
+      const cities = [...byCity].filter(([, xs]) => xs.length >= 2).map(([c]) => c);
+      if (cities.length < 3) continue;
+      const period = ss[0]?.period ?? "";
+      out.push({
+        id: `demand:${item}`,
+        item,
+        kind,
+        title: `${cap(item)} selling out on ${period}s in ${cities.length} cities`,
+        cities,
+        countries: [...new Set(cities.map((c) => countryOf(c) || c))],
+        signals: ss.length,
+        band: "sells out",
+        agreement: cities.length >= 6 ? "High" : "Medium",
+        live: ss.filter((x) => !x.sample).length,
+      });
+    }
+  }
+  return out.sort((a, b) => b.signals - a.signals);
+}
+
+const CONTINENT: Record<string, string> = { Nigeria: "Africa", Kenya: "Africa", Ghana: "Africa", Indonesia: "Asia", Bangladesh: "Asia", Brazil: "South America", Mexico: "North America" };
+const continentOf = (country: string) => CONTINENT[country] ?? country;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

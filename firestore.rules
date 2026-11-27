@@ -1,0 +1,21 @@
+rules_version = '2';
+// Siglee: the shared store only ever holds anonymous signals.
+// Anyone may read them; anyone may add one, but only with exactly these fields,
+// in the expected shape (no names, no amounts). Nobody can edit or delete.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /signals/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['item', 'kind', 'band', 'mid', 'period', 'city', 'country', 'at'])
+        && request.resource.data.item is string && request.resource.data.item.size() <= 40
+        && request.resource.data.kind in ['cost', 'demand']
+        && request.resource.data.band is string && request.resource.data.band.size() <= 16
+        && request.resource.data.mid is number && request.resource.data.mid >= -100 && request.resource.data.mid <= 100
+        && request.resource.data.period is string && request.resource.data.period.size() <= 16
+        && request.resource.data.city is string && request.resource.data.city.size() <= 40
+        && request.resource.data.country is string && request.resource.data.country.size() <= 40
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
