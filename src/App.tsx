@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { askOnDevice, configured, deviceStatus, explainInCloud, movesOnDevice, prepareDevice, readReceiptOnDevice, reminderOnDevice, CLOUD_MODEL, type DeviceStatus, type Meaning, type Move } from "./ai";
 import { analyze, money, type Finding } from "./analyze";
 import { CITIES, countriesWithSignals, discover, localPrices, MIN_CROWD, sampleSignals, SAMPLE_SHOPS, type Discovery, type StoredSignal } from "./collective";
@@ -332,30 +332,13 @@ export function App() {
   );
 }
 
-function Mark({ size = 26 }: { size?: number }) {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <radialGradient id={id} cx=".35" cy=".3">
-          <stop offset="0" stopColor="#fff" />
-          <stop offset=".7" stopColor="#ece6ef" />
-          <stop offset="1" stopColor="#cfc5d2" />
-        </radialGradient>
-      </defs>
-      <rect width="64" height="64" rx="18" fill="var(--ink)" />
-      <circle cx="32" cy="32" r="16" fill={`url(#${id})`} />
-      <path d="M26 37 C26 29 33 26 38 27 C38 33 33 39 26 37Z" fill="#141414" />
-    </svg>
-  );
-}
-
 function Splash({ onContinue }: { onContinue: () => void }) {
   return (
     <div className="splash" role="dialog" aria-modal="true" aria-label="Welcome to Siglee">
       <div className="splash__inner">
-        <Mark size={64} />
-        <h1 className="splash__name">siglee</h1>
+        <h1 className="splash__name">
+          <Wordmark size={64} />
+        </h1>
         <p className="splash__tag">Share signals, never secrets.</p>
         <div className="splash__auth">
           <button className="authbtn" disabled aria-describedby="soon">
@@ -383,11 +366,21 @@ function Splash({ onContinue }: { onContinue: () => void }) {
   );
 }
 
+/** The wordmark: "siglee", ending in a fading signal (a short bar and a dot). */
+function Wordmark({ size = 24 }: { size?: number }) {
+  return (
+    <span className="wordmark" style={{ fontSize: size }} aria-label="siglee" role="img">
+      <span aria-hidden="true">siglee</span>
+      <i className="wordmark__bar" aria-hidden="true" />
+      <i className="wordmark__dot" aria-hidden="true" />
+    </span>
+  );
+}
+
 function Brand() {
   return (
     <span className="brand">
-      <Mark />
-      siglee
+      <Wordmark />
     </span>
   );
 }

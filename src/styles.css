@@ -430,3 +430,11 @@ s { color: var(--faint); }
 .splash__soon span { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 999px; background: var(--amber-wash); color: var(--amber); font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .splash__go { margin-top: 26px; }
 .splash__fine { margin-top: 10px; font-size: 12.5px; color: var(--faint); }
+
+/* Wordmark: siglee, ending in a fading signal */
+.wordmark { display: inline-flex; align-items: baseline; font-family: var(--sans); font-weight: 700; letter-spacing: -0.035em; line-height: 1; color: #2b2b2b; }
+.wordmark__bar, .wordmark__dot { display: inline-block; background: currentColor; flex-shrink: 0; }
+.wordmark__bar { width: 0.11em; height: 0.52em; margin-left: 0.14em; }
+.wordmark__dot { width: 0.11em; height: 0.11em; margin-left: 0.1em; }
+.splash__name { margin: 0 0 10px; }
+.splash__name .wordmark { color: #2b2b2b; }
