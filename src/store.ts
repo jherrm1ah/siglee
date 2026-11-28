@@ -4,7 +4,7 @@
  * Firestore keeps retrying a write in the background if it can't confirm it
  * straight away (offline, slow network), so Siglee never waits long.
  */
-import { addDoc, collection, getDocs, getFirestore, limit, orderBy, query, serverTimestamp, where, type Timestamp } from "firebase/firestore";
+import { addDoc, collection, getDocs, getFirestore, limit, onSnapshot, orderBy, query, serverTimestamp, where, type QueryDocumentSnapshot, type Timestamp } from "firebase/firestore";
 import { firebaseApp } from "./ai";
 import type { StoredSignal } from "./collective";
 import type { Signal } from "./analyze";
@@ -65,24 +65,43 @@ export async function flushQueue(): Promise<number> {
   return 0;
 }
 
+const recentQuery = (d: ReturnType<typeof getFirestore>) =>
+  query(collection(d, "signals"), where("at", ">=", new Date(Date.now() - 30 * 86_400_000)), orderBy("at", "desc"), limit(1000));
+
+function toSignal(doc: QueryDocumentSnapshot): StoredSignal {
+  const v = doc.data({ serverTimestamps: "estimate" }) as Signal & { country: string; at?: Timestamp };
+  return {
+    item: String(v.item),
+    kind: v.kind === "demand" ? "demand" : "cost",
+    band: String(v.band),
+    mid: Number(v.mid),
+    period: String(v.period),
+    city: String(v.city),
+    country: String(v.country),
+    sample: false,
+    at: v.at?.toMillis?.() ?? Date.now(),
+  };
+}
+
 /** Real signals from the last 30 days. */
 export async function liveSignals(): Promise<StoredSignal[]> {
   const d = db();
   if (!d) return [];
-  const since = new Date(Date.now() - 30 * 86_400_000);
-  const snap = await within(getDocs(query(collection(d, "signals"), where("at", ">=", since), orderBy("at", "desc"), limit(1000))), 8000);
-  return snap.docs.map((doc) => {
-    const v = doc.data() as Signal & { country: string; at?: Timestamp };
-    return {
-      item: String(v.item),
-      kind: v.kind === "demand" ? "demand" : "cost",
-      band: String(v.band),
-      mid: Number(v.mid),
-      period: String(v.period),
-      city: String(v.city),
-      country: String(v.country),
-      sample: false,
-      at: v.at?.toMillis?.() ?? Date.now(),
-    };
-  });
+  const snap = await within(getDocs(recentQuery(d)), 8000);
+  return snap.docs.map(toSignal);
+}
+
+/**
+ * Live: calls back every time any shop shares a signal (within about a second),
+ * including this device's own pending shares. Returns a function that stops it.
+ */
+export function watchSignals(onSignals: (s: StoredSignal[]) => void, onError: () => void): () => void {
+  const d = db();
+  if (!d) return () => undefined;
+  try {
+    return onSnapshot(recentQuery(d), { includeMetadataChanges: false }, (snap) => onSignals(snap.docs.map(toSignal)), onError);
+  } catch {
+    onError();
+    return () => undefined;
+  }
 }

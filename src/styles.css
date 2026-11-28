@@ -382,3 +382,6 @@ s { color: var(--faint); }
 .stakebar b { font-size: 34px; }
 .stakebar p { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
 .move__save { color: var(--good); font-weight: 600; }
+.feed__when.is-fresh { color: var(--good); font-weight: 600; }
+.feed__row.is-fresh:not(.is-mine) { animation: enter 420ms var(--ease) both, glow 2.4s ease-out; border-radius: 12px; }
+@keyframes glow { 0% { background: var(--good-wash); } 100% { background: transparent; } }

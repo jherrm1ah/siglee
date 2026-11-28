@@ -15,6 +15,8 @@ export interface FeedItem {
   when: string;
   mine: boolean;
   sample: boolean;
+  /** Shared in the last few minutes. */
+  fresh: boolean;
 }
 
 const SELLER: Record<CategoryId, string> = {
@@ -27,7 +29,8 @@ const SELLER: Record<CategoryId, string> = {
 };
 
 const DAY = 86_400_000;
-export function whenLabel(at: number, now: number): string {
+export function whenLabel(at: number, now: number, exact = true): string {
+  if (exact && now - at < 10 * 60_000) return "just now";
   const d = Math.floor((startOfDay(now) - startOfDay(at)) / DAY);
   return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 7 ? "this week" : "earlier";
 }
@@ -53,18 +56,19 @@ export function feed(
     if (!latest.has(k) || latest.get(k)!.at < s.at) latest.set(k, s);
   }
   // Most recent first, and interesting (moving) signals before steady ones.
-  const ranked = [...latest.values()].sort((a, b) => startOfDay(b.at) - startOfDay(a.at) || Math.abs(b.mid) - Math.abs(a.mid));
+  const fresh = (s: StoredSignal) => (!s.sample && now - s.at < 10 * 60_000 ? 1 : 0);
+  const ranked = [...latest.values()].sort((a, b) => fresh(b) - fresh(a) || startOfDay(b.at) - startOfDay(a.at) || Math.abs(b.mid) - Math.abs(a.mid));
   const out: FeedItem[] = mine
     .filter((m) => fits(m) && now - m.at < 7 * DAY)
     .sort((a, b) => b.at - a.at)
     .slice(0, 2)
-    .map((m, i) => ({ key: `mine${i}`, who: "You shared", item: m.item, what: what(m), when: whenLabel(m.at, now), mine: true, sample: false }));
+    .map((m, i) => ({ key: `mine${i}`, who: "You shared", item: m.item, what: what(m), when: whenLabel(m.at, now), mine: true, sample: false, fresh: now - m.at < 10 * 60_000 }));
   const perItem = new Map<string, number>(out.map((m) => [m.item, 1]));
   for (const s of ranked) {
     if (out.length >= limit) break;
     if ((perItem.get(s.item) ?? 0) >= 1) continue; // variety: one line per product
     perItem.set(s.item, 1);
-    out.push({ key: `${s.item}|${s.city}`, who: `${SELLER[categoryOf(s.item)]} in ${s.city}`, item: s.item, what: what(s), when: whenLabel(s.at, now), mine: false, sample: s.sample });
+    out.push({ key: `${s.item}|${s.city}`, who: `${SELLER[categoryOf(s.item)]} in ${s.city}`, item: s.item, what: what(s), when: whenLabel(s.at, now, !s.sample), mine: false, sample: s.sample, fresh: !s.sample && now - s.at < 10 * 60_000 });
   }
   return out;
 }

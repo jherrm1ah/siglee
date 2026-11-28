@@ -8,7 +8,7 @@ import { photoOf } from "./products";
 import { movesWithoutAI } from "./moves";
 import { parseCsv, type Row } from "./records";
 import { CURRENCIES, SAMPLES, type Shop } from "./shops";
-import { liveSignals, mySignals, shareSignal } from "./store";
+import { mySignals, shareSignal, watchSignals } from "./store";
 import { feed } from "./feed";
 import { impact, type Impact } from "./impact";
 import { Orb } from "./Orb";
@@ -115,18 +115,17 @@ export function App() {
       removeEventListener("offline", down);
     };
   }, []);
-  const refreshLive = useCallback(() => {
-    if (!configured || !navigator.onLine) return;
-    void liveSignals()
-      .then((s) => {
+  // Live: every signal any shop shares arrives here within about a second.
+  useEffect(() => {
+    if (!configured || !online) return;
+    return watchSignals(
+      (s) => {
         setLive(s);
         setLiveError(false);
-      })
-      .catch(() => setLiveError(true));
-  }, []);
-  useEffect(() => {
-    if (online) refreshLive();
-  }, [online, refreshLive]);
+      },
+      () => setLiveError(true),
+    );
+  }, [online]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 3200);
@@ -193,7 +192,6 @@ export function App() {
     save(KEY_SHARED, ids);
     setShareFor(null);
     setToast(where === "sent" ? "Signal shared with the network. Thank you." : "Signal saved. It will be sent as soon as the network can be reached.");
-    refreshLive();
   };
 
   if (!configured) return <div className="fatal">Firebase isn't configured. Copy .env.example to .env.local.</div>;
@@ -920,13 +918,13 @@ function JustShared({ signals, area, cat }: { signals: StoredSignal[]; area: str
       </div>
       <ul className="feed__list">
         {items.map((x, i) => (
-          <li key={x.key} className={`feed__row ${x.mine ? "is-mine" : ""}`} style={{ animationDelay: `${i * 70}ms` }}>
+          <li key={x.key} className={`feed__row ${x.mine ? "is-mine" : ""} ${x.fresh ? "is-fresh" : ""}`} style={{ animationDelay: `${i * 70}ms` }}>
             {photoOf(x.item) ? <Photo item={x.item} /> : <span className="glyph glyph--info"><IStore /></span>}
             <span className="grow">
               <small>{x.who}</small>
               <b>{x.what}</b>
             </span>
-            <span className="feed__when">{x.when}</span>
+            <span className={`feed__when ${x.fresh ? "is-fresh" : ""}`}>{x.when}</span>
           </li>
         ))}
       </ul>
