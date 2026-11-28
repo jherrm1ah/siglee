@@ -31,7 +31,12 @@ is what makes collective intelligence possible.
 - **Act today.** Gemini Nano combines the shop's private findings with the collective's discoveries into concrete moves:
   buy ahead before Thursday, raise the stew pack price to restore the margin, keep your supplier because everyone is paying
   more, send Mr. Bello a polite reminder (drafted on the device).
-- **Works offline.** Records, findings and today's moves never need the internet.
+- **Ask your records.** The owner can ask "Who still owes me money?" or "What sells best?". Gemini Nano answers on the
+  device from a summary of the shop's own records; the question never leaves the device either.
+- **Fair and private by rule.** A city only appears once at least 5 shops have shared about an item, so no one can be
+  singled out. Each device can share one signal per item per week, with no ID attached, so a shop's signals can't be
+  linked together.
+- **Works offline.** Records, findings, questions and today's moves never need the internet.
 
 ## How we built it
 - **Firebase AI Logic hybrid inference**:

@@ -16,6 +16,8 @@ DO: tap **Ada's Kitchen**.
 SAY: "Ada's records stay on her laptop. Without being asked, Siglee finds what she didn't know: tomato costs up 23%,
 her stew pack margin down from 31 to 18 percent, a customer who hasn't paid in 41 days, bread selling out every
 Friday, and a double charge. All on her device."
+DO (if time allows): scroll to **Ask your records** and tap "Who still owes me money?".
+SAY: "She can even ask her records a question. Gemini Nano answers right here; the question never leaves her laptop."
 
 ## 3. Share a signal, not the books (0:55 to 1:25)
 DO: tap **Share** next to the tomato finding.

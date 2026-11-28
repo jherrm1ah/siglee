@@ -9,6 +9,8 @@ only thing ever shared is a tiny, anonymous, rounded signal.
 
 Built with **Firebase AI Logic** hybrid inference, **Firebase App Check** and **Cloud Firestore**.
 
+![Siglee: what the network sees](docs/screen-discoveries.png)
+
 ## For judges: try it in 2 minutes
 
 No account, no payment.
@@ -17,6 +19,7 @@ No account, no payment.
    Without Gemini Nano, everything still works: findings are worked out on the device, and the cloud explains discoveries.
 2. Tap **Ada's Kitchen** (a sample food stall in Lagos). Under **My records**, see what was found without asking:
    an unpaid debt, a shrinking margin, bread selling out on Fridays, tomato costs up 23%, a double charge.
+   Below them, **Ask your records** ("Who still owes me money?") is answered by Gemini Nano on the device.
 3. Tap **Share** next to the tomato finding. Compare what stays on the device with the tiny signal that would be shared.
 4. Open **Discoveries**: tomato prices rising in 3 cities on 2 continents at once. Open it to see Gemini's explanation,
    and exactly what Gemini was given (statistics only).
@@ -25,6 +28,8 @@ No account, no payment.
 6. Turn off Wi-Fi: records, findings and today's moves keep working.
 
 ## How it works
+
+![How Siglee works](docs/how-it-works.svg)
 
 | Step | Where | What happens |
 | --- | --- | --- |
@@ -36,12 +41,29 @@ No account, no payment.
 The hybrid split is deliberate: anything touching private records runs **only on the device** (`InferenceMode.ONLY_ON_DEVICE`);
 the cloud (`PREFER_IN_CLOUD`) only ever sees anonymous signal statistics. The app shows which model did what.
 
+### Privacy and fairness rules
+
+- **Records never leave the device.** Findings, questions and today's moves all run on the device.
+- **Signals are rounded and anonymous**: a 5-point band, the item, the period and the city. No ID is attached, so one
+  shop's signals can't be linked together.
+- **A crowd of at least 5 shops** must share about an item in a city before that city appears in discoveries or prices
+  near you. Smaller groups show as "waiting for 5 shops", so no single shop can be singled out.
+- **Spam limits without an ID**: each device can share one signal per item per week, and Firebase App Check only lets
+  the real app write to Firestore. Firestore rules accept the signal fields and nothing else, and nothing can be edited
+  or deleted.
+
 ### About the sample data
 
 Until enough real shops contribute, Siglee starts from **clearly labelled sample signals** (about 214 simulated shops in 11
 cities, generated in `src/collective.ts`) so the collective can be seen working. The three sample shops' records
 (`public/samples/*.csv`, made by `scripts/make-samples.mjs`) are also made up. Every signal shared from the app is real and
 added live.
+
+## Screens
+
+| Home | My records | Today | Phone |
+| --- | --- | --- | --- |
+| ![Home](docs/screen-home.png) | ![My records](docs/screen-records.png) | ![Today](docs/screen-today.png) | ![Phone](docs/screen-phone.png) |
 
 ## Run it
 
@@ -78,7 +100,9 @@ or debug tokens are in this repository.
 - `src/analyze.ts`: private findings and the anonymous signals they can produce (bands hide exact figures).
 - `src/collective.ts`: signals across shops, sample data, and collective discoveries.
 - `src/moves.ts`: today's moves without AI (fallback).
+- `src/ask.ts`: the private summary behind "Ask your records", and simple answers without AI.
+- `src/limits.ts`: one signal per item per week from a device.
 - `src/ai.ts`: Firebase, App Check, Gemini Nano (device) and Gemini (cloud).
 - `src/store.ts`, `firestore.rules`: the signal store.
 - `src/App.tsx`, `src/styles.css`, `src/Orb.tsx`: the app.
-- `test/`: the engine, the collective and today's moves.
+- `test/`: the engine, the collective (including the 5-shop floor), today's moves, questions and share limits.
