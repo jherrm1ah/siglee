@@ -17,3 +17,12 @@ export const IClose = ({ s = 18 }) => S(s, <path {...P} d="M6 6l12 12M18 6L6 18"
 export const IArrowDown = ({ s = 18 }) => S(s, <path {...P} d="M12 5v14M6 13l6 6 6-6" />);
 export const IGlobe = ({ s = 16 }) => S(s, <><circle {...P} cx="12" cy="12" r="9" /><path {...P} d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></>);
 export const ISpark = ({ s = 16 }) => S(s, <path {...P} d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />);
+export const ITrend = ({ s = 18 }) => S(s, <><path {...P} d="M3 17l6-6 4 4 8-8" /><path {...P} d="M15 7h6v6" /></>);
+export const IMargin = ({ s = 18 }) => S(s, <><path {...P} d="M19 5L5 19" /><circle {...P} cx="7" cy="7" r="2.5" /><circle {...P} cx="17" cy="17" r="2.5" /></>);
+export const IClock = ({ s = 18 }) => S(s, <><circle {...P} cx="12" cy="12" r="9" /><path {...P} d="M12 7v5l3 2" /></>);
+export const IBox = ({ s = 18 }) => S(s, <><path {...P} d="M3 8l9-5 9 5v8l-9 5-9-5z" /><path {...P} d="M3 8l9 5 9-5M12 13v8" /></>);
+export const ICopy = ({ s = 18 }) => S(s, <><rect {...P} x="8" y="8" width="12" height="12" rx="2" /><path {...P} d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></>);
+export const ICalendar = ({ s = 18 }) => S(s, <><rect {...P} x="3" y="5" width="18" height="16" rx="2" /><path {...P} d="M3 10h18M8 3v4M16 3v4" /></>);
+export const IDevice = ({ s = 16 }) => S(s, <><rect {...P} x="3" y="5" width="18" height="12" rx="2" /><path {...P} d="M8 21h8M12 17v4" /></>);
+export const ICloud = ({ s = 16 }) => S(s, <path {...P} d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 10a4 4 0 0 1-1 8z" />);
+export const IStore = ({ s = 18 }) => S(s, <><path {...P} d="M4 9l1.5-5h13L20 9" /><path {...P} d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0" /><path {...P} d="M5 11v9h14v-9" /></>);

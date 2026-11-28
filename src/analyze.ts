@@ -30,6 +30,21 @@ export interface Finding {
   signal?: Omit<Signal, "city">;
   /** Numbers behind it, for Nano and for "Why?". */
   facts: Record<string, string | number>;
+  /** A small chart drawn from the records: weekly values, oldest first. */
+  series?: { label: string; values: number[]; unit: "money" | "pct" };
+}
+
+/** Weekly averages over the last `weeks` weeks (oldest first); empty weeks carry the previous value. */
+export function weekly(rows: Row[], end: number, value: (r: Row) => number | null, weeks = 5): number[] {
+  const out: number[] = [];
+  for (let w = weeks - 1; w >= 0; w--) {
+    const xs = rows.filter((r) => {
+      const age = end - t(r.date);
+      return age >= w * 7 * DAY && age < (w + 1) * 7 * DAY;
+    }).map(value).filter((v): v is number => v != null && Number.isFinite(v));
+    out.push(xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : (out.at(-1) ?? 0));
+  }
+  return out.map((v) => Math.round(v * 10) / 10);
 }
 
 const DAY = 86_400_000;
@@ -77,6 +92,7 @@ export function analyze(rows: Row[], opts: { today?: string; currency?: string }
       stake: Math.abs(spend * (p / 100)),
       signal: { item, kind: "cost", band: b.band, mid: b.mid, period: "2 weeks" },
       facts: { item, now: Math.round(now), before: Math.round(then), change_pct: p },
+      series: { label: `${cap(item)} cost per unit, last 5 weeks`, values: weekly(rs, end, (r) => r.unitPrice), unit: "money" },
     });
   }
 
@@ -103,6 +119,7 @@ export function analyze(rows: Row[], opts: { today?: string; currency?: string }
       detail: `Costs went up but the price stayed at ${money(price, cur)}. About ${money(fair, cur)} would bring it back.`,
       stake: lost,
       facts: { item, margin_now: now, margin_before: then, price, suggested_price: fair },
+      series: { label: `${cap(item)} margin, last 5 weeks`, values: weekly(rs, end, (r) => (r.unitPrice ? ((r.unitPrice - (r.cost ?? 0)) / r.unitPrice) * 100 : null)), unit: "pct" },
     });
   }
 

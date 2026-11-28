@@ -77,6 +77,8 @@ export interface Discovery {
   agreement: "High" | "Medium";
   /** Whether any real (non-sample) signals are part of it. */
   live: number;
+  /** Typical change per city (for the chart), strongest first. */
+  byCity: { city: string; mid: number; n: number }[];
 }
 
 const median = (xs: number[]) => {
@@ -112,6 +114,11 @@ export function discover(signals: StoredSignal[]): Discovery[] {
         band: band(median(mids)).band,
         agreement: agree >= 0.75 ? "High" : "Medium",
         live: strong.flatMap(([, xs]) => xs).filter((x) => !x.sample).length,
+        byCity: [...byCity]
+          .filter(([, xs]) => xs.length >= 3)
+          .map(([city, xs]) => ({ city, mid: median(xs.map((x) => x.mid)), n: xs.length }))
+          .sort((a, b) => b.mid - a.mid)
+          .slice(0, 8),
       });
     } else {
       const cities = [...byCity].filter(([, xs]) => xs.length >= 2).map(([c]) => c);
@@ -128,6 +135,7 @@ export function discover(signals: StoredSignal[]): Discovery[] {
         band: "sells out",
         agreement: cities.length >= 6 ? "High" : "Medium",
         live: ss.filter((x) => !x.sample).length,
+        byCity: [...byCity].map(([city, xs]) => ({ city, mid: xs.length, n: xs.length })).sort((a, b) => b.n - a.n).slice(0, 8),
       });
     }
   }

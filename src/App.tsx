@@ -1,13 +1,34 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { configured, deviceStatus, explainInCloud, movesOnDevice, prepareDevice, readReceiptOnDevice, reminderOnDevice, type DeviceStatus, type Meaning, type Move } from "./ai";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { configured, deviceStatus, explainInCloud, movesOnDevice, prepareDevice, readReceiptOnDevice, reminderOnDevice, CLOUD_MODEL, type DeviceStatus, type Meaning, type Move } from "./ai";
 import { analyze, money, type Finding } from "./analyze";
 import { CITIES, discover, sampleSignals, SAMPLE_SHOPS, type Discovery, type StoredSignal } from "./collective";
 import { movesWithoutAI } from "./moves";
 import { parseCsv, type Row } from "./records";
 import { CURRENCIES, SAMPLES, type Shop } from "./shops";
-import { flushQueue, liveSignals, mySignals, shareSignal } from "./store";
+import { liveSignals, shareSignal } from "./store";
 import { Orb } from "./Orb";
-import { IArrowDown, IBack, ICamera, ICheck, IChevron, IClose, ICompass, IGlobe, IHome, IRecords, IShield, ISpark, IUpload } from "./icons";
+import { CityBars, Sparkline } from "./charts";
+import {
+  IArrowDown,
+  IBox,
+  ICalendar,
+  ICamera,
+  ICheck,
+  IChevron,
+  IClock,
+  IClose,
+  ICloud,
+  ICompass,
+  ICopy,
+  IDevice,
+  IHome,
+  IMargin,
+  IRecords,
+  IShield,
+  IStore,
+  ITrend,
+  IUpload,
+} from "./icons";
 
 type Tab = "home" | "records" | "discover" | "today";
 
@@ -35,6 +56,22 @@ const save = (k: string, v: unknown) => {
 const TODAY = "2026-11-27";
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+const KIND: Record<Finding["kind"], { icon: ReactNode; tone: string; label: string }> = {
+  cost: { icon: <ITrend />, tone: "warn", label: "Cost" },
+  margin: { icon: <IMargin />, tone: "warn", label: "Margin" },
+  credit: { icon: <IClock />, tone: "amber", label: "Owed to you" },
+  soldout: { icon: <IBox />, tone: "good", label: "Demand" },
+  duplicate: { icon: <ICopy />, tone: "info", label: "Billing" },
+  weekday: { icon: <ICalendar />, tone: "info", label: "Sales" },
+};
+
+const NAV: [Tab, string, ReactNode][] = [
+  ["home", "Home", <IHome key="h" />],
+  ["records", "My records", <IRecords key="r" />],
+  ["discover", "Discoveries", <ICompass key="d" />],
+  ["today", "Today", <ICheck key="t" />],
+];
+
 export function App() {
   const [shop, setShop] = useState<Shop | null>(() => load(KEY_SHOP, null));
   const [rows, setRows] = useState<Row[]>(() => load(KEY_ROWS, []));
@@ -49,6 +86,7 @@ export function App() {
   const [openD, setOpenD] = useState<Discovery | null>(null);
   const [setup, setSetup] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const main = useRef<HTMLElement>(null);
 
   useEffect(() => void deviceStatus().then(setStatus), []);
   useEffect(() => {
@@ -63,9 +101,7 @@ export function App() {
   }, []);
   const refreshLive = useCallback(() => {
     if (!configured || !navigator.onLine) return;
-    void flushQueue()
-      .catch(() => 0)
-      .then(() => liveSignals())
+    void liveSignals()
       .then((s) => {
         setLive(s);
         setLiveError(false);
@@ -77,9 +113,12 @@ export function App() {
   }, [online, refreshLive]);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2600);
+    const t = setTimeout(() => setToast(null), 3200);
     return () => clearTimeout(t);
   }, [toast]);
+  useEffect(() => {
+    main.current?.scrollTo({ top: 0 });
+  }, [tab]);
 
   const currency = shop?.currency ?? "₦";
   const findings = useMemo(() => analyze(rows, { currency }), [rows, currency]);
@@ -132,78 +171,163 @@ export function App() {
     setSharedIds(ids);
     save(KEY_SHARED, ids);
     setShareFor(null);
-    setToast(where === "sent" ? "Signal shared. Thank you." : "Signal saved. Siglee will send it as soon as the shared store can be reached.");
+    setToast(where === "sent" ? "Signal shared with the network. Thank you." : "Signal saved. It will be sent as soon as the network can be reached.");
     refreshLive();
   };
 
-  if (!configured)
-    return (
-      <div className="page">
-        <div className="app center pad">Firebase isn't configured. Copy .env.example to .env.local.</div>
-      </div>
-    );
+  if (!configured) return <div className="fatal">Firebase isn't configured. Copy .env.example to .env.local.</div>;
 
   return (
-    <div className="page">
-      <div className="app">
-        {!online && <div className="offline">You're offline. Your records and findings still work on this device.</div>}
-        <main className="screen">
-          {tab === "home" && (
-            <HomeScreen
-              shop={shop}
-              findings={findings}
-              discoveries={discoveries}
-              relevant={relevant}
-              signals={signals.length}
-              liveShops={liveShops}
-              status={status}
-              progress={progress}
-              onPrepare={() => void prepare()}
-              onSample={(s) => void pickSample(s)}
-              onOwn={() => setSetup(true)}
-              onOpen={(d) => setOpenD(d)}
-              onTab={setTab}
-              onReset={reset}
-            />
+    <div className="shell">
+      <aside className="side">
+        <Brand />
+        <nav className="side__nav" aria-label="Siglee">
+          {NAV.map(([k, label, icon]) => (
+            <button key={k} className={`side__link ${tab === k ? "is-on" : ""}`} aria-current={tab === k} onClick={() => setTab(k)}>
+              {icon}
+              {label}
+              {k === "records" && findings.length > 0 && <span className="count">{findings.length}</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="side__foot">
+          {shop ? (
+            <div className="shopcard">
+              <span className="shopcard__mark">
+                <IStore />
+              </span>
+              <span className="grow">
+                <b>{shop.name}</b>
+                <small>
+                  {shop.city}
+                  {shop.sample ? " · sample shop" : ""}
+                </small>
+              </span>
+              <button className="textbtn" onClick={reset}>
+                Change
+              </button>
+            </div>
+          ) : null}
+          <Engines status={status} progress={progress} onPrepare={() => void prepare()} />
+          <p className="fine">Records stay on this device. Only anonymous signals are shared.</p>
+        </div>
+      </aside>
+
+      <div className="col">
+        <header className="mhead">
+          <Brand />
+          {shop && (
+            <button className="avatar" title={`${shop.name}: change shop`} onClick={reset}>
+              {shop.owner.charAt(0)}
+            </button>
           )}
-          {tab === "records" && shop && (
-            <RecordsScreen shop={shop} rows={rows} findings={findings} sharedIds={sharedIds} status={status} onAdd={addRows} onShare={setShareFor} onToast={setToast} />
-          )}
-          {tab === "discover" && <DiscoverScreen discoveries={discoveries} relevant={relevant} liveCount={live.length} liveError={liveError} onOpen={setOpenD} />}
-          {tab === "today" && shop && <TodayScreen shop={shop} findings={findings} relevant={relevant} status={status} />}
-          {(tab === "records" || tab === "today") && !shop && <NoShop onHome={() => setTab("home")} />}
+        </header>
+        {!online && <div className="offline">You're offline. Your records, findings and today's moves still work.</div>}
+        <main className="main" ref={main}>
+          <div className="view" key={tab}>
+            {tab === "home" && (
+              <HomeView
+                shop={shop}
+                findings={findings}
+                discoveries={discoveries}
+                relevant={relevant}
+                signals={signals.length}
+                liveShops={liveShops}
+                status={status}
+                progress={progress}
+                onPrepare={() => void prepare()}
+                onSample={(s) => void pickSample(s)}
+                onOwn={() => setSetup(true)}
+                onOpen={setOpenD}
+                onTab={setTab}
+              />
+            )}
+            {tab === "records" && shop && <RecordsView shop={shop} rows={rows} findings={findings} sharedIds={sharedIds} status={status} onAdd={addRows} onShare={setShareFor} onToast={setToast} />}
+            {tab === "discover" && <DiscoverView discoveries={discoveries} relevant={relevant} liveCount={live.length} liveError={liveError} onOpen={setOpenD} />}
+            {tab === "today" && shop && <TodayView shop={shop} findings={findings} relevant={relevant} status={status} />}
+            {(tab === "records" || tab === "today") && !shop && <NoShop onHome={() => setTab("home")} />}
+          </div>
         </main>
         <nav className="tabs" aria-label="Siglee">
-          {(
-            [
-              ["home", "Home", <IHome key="h" />],
-              ["records", "My records", <IRecords key="r" />],
-              ["discover", "Discoveries", <ICompass key="d" />],
-              ["today", "Today", <ICheck key="t" />],
-            ] as const
-          ).map(([k, label, icon]) => (
-            <button key={k} className={`tab ${tab === k ? "on" : ""}`} aria-current={tab === k} onClick={() => setTab(k)}>
+          {NAV.map(([k, label, icon]) => (
+            <button key={k} className={`tab ${tab === k ? "is-on" : ""}`} aria-current={tab === k} onClick={() => setTab(k)}>
               {icon}
               <span>{label}</span>
             </button>
           ))}
         </nav>
-        {shareFor && shop && <ShareSheet finding={shareFor} shop={shop} onShare={() => void doShare(shareFor)} onClose={() => setShareFor(null)} />}
-        {openD && <DiscoverySheet d={openD} mine={myItems.has(openD.item)} onClose={() => setOpenD(null)} onToday={() => (setOpenD(null), setTab(shop ? "today" : "home"))} />}
-        {setup && (
-          <SetupSheet
-            onClose={() => setSetup(false)}
-            onDone={(s) => {
-              setShop(s);
-              save(KEY_SHOP, s);
-              setRows([]);
-              save(KEY_ROWS, []);
-              setSetup(false);
-              setTab("records");
-            }}
-          />
-        )}
-        {toast && <div className="toast" role="status">{toast}</div>}
+      </div>
+
+      {shareFor && shop && <ShareDialog finding={shareFor} shop={shop} onShare={() => void doShare(shareFor)} onClose={() => setShareFor(null)} />}
+      {openD && <DiscoveryDialog d={openD} mine={myItems.has(openD.item)} onClose={() => setOpenD(null)} onToday={() => (setOpenD(null), setTab(shop ? "today" : "home"))} />}
+      {setup && (
+        <SetupDialog
+          onClose={() => setSetup(false)}
+          onDone={(s) => {
+            setShop(s);
+            save(KEY_SHOP, s);
+            setRows([]);
+            save(KEY_ROWS, []);
+            setSetup(false);
+            setTab("records");
+          }}
+        />
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Brand() {
+  return (
+    <span className="brand">
+      <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <radialGradient id="bo" cx=".35" cy=".3">
+            <stop offset="0" stopColor="#fff" />
+            <stop offset=".7" stopColor="#ece6ef" />
+            <stop offset="1" stopColor="#cfc5d2" />
+          </radialGradient>
+        </defs>
+        <rect width="64" height="64" rx="18" fill="var(--ink)" />
+        <circle cx="32" cy="32" r="16" fill="url(#bo)" />
+        <path d="M26 37 C26 29 33 26 38 27 C38 33 33 39 26 37Z" fill="#141414" />
+      </svg>
+      siglee
+    </span>
+  );
+}
+
+function Engines({ status, progress, onPrepare }: { status: DeviceStatus; progress: number | null; onPrepare: () => void }) {
+  const nano =
+    progress !== null ? (
+      <span className="muted">Downloading… {Math.round(progress * 100)}%</span>
+    ) : status === "available" ? (
+      <span className="ok">Ready</span>
+    ) : status === "downloadable" || status === "downloading" ? (
+      <button className="textbtn" onClick={onPrepare}>
+        Download
+      </button>
+    ) : (
+      <span className="muted" title="Gemini Nano runs in desktop Chrome with built-in AI. Findings still work on this device.">
+        Not in this browser
+      </span>
+    );
+  return (
+    <div className="engines" aria-label="AI on this device and in the cloud">
+      <div>
+        <IDevice />
+        <span className="grow">Gemini Nano</span>
+        {nano}
+      </div>
+      <div>
+        <ICloud />
+        <span className="grow">Gemini</span>
+        <span className="muted">Signals only</span>
       </div>
     </div>
   );
@@ -211,19 +335,7 @@ export function App() {
 
 /* ---------------- Home ---------------- */
 
-function DeviceLine({ status, progress, onPrepare }: { status: DeviceStatus; progress: number | null; onPrepare: () => void }) {
-  if (progress !== null) return <span className="pill"><span className="dot" />Getting Gemini Nano… {Math.round(progress * 100)}%</span>;
-  if (status === "available") return <span className="pill"><span className="dot" />Gemini Nano ready on this device</span>;
-  if (status === "downloadable" || status === "downloading")
-    return (
-      <button className="pill pill--action" onClick={onPrepare}>
-        <ISpark /> Get Gemini Nano for this device
-      </button>
-    );
-  return <span className="pill pill--muted" title="Use desktop Chrome with built-in AI for Gemini Nano. Findings still work on this device.">Findings run on this device · Gemini Nano needs desktop Chrome</span>;
-}
-
-function HomeScreen(p: {
+function HomeView(p: {
   shop: Shop | null;
   findings: Finding[];
   discoveries: Discovery[];
@@ -237,108 +349,93 @@ function HomeScreen(p: {
   onOwn: () => void;
   onOpen: (d: Discovery) => void;
   onTab: (t: Tab) => void;
-  onReset: () => void;
 }) {
   const latest = p.relevant[0] ?? p.discoveries[0];
   return (
     <div className="home">
-      <header className="head">
-        <span className="logo">siglee</span>
-        {p.shop && (
-          <button className="avatar" title={`${p.shop.name} · tap to remove from this device`} onClick={p.onReset}>
-            {p.shop.owner.charAt(0)}
+      <section className="home__hero">
+        <p className="eyebrow">{p.shop ? `${p.shop.name} · ${p.shop.city}` : "Private by design"}</p>
+        <h1 className="display">
+          Every shop sees a little.
+          <br />
+          <em>Together, we see ahead.</em>
+        </h1>
+        <p className="lede">Your device studies your records. Only tiny, anonymous signals are ever shared, and the network finds what no single shop could.</p>
+        <Orb dots={p.signals} hot={p.relevant.length} pulse={p.status === "available"} />
+        <div className="home__engines">
+          <Engines status={p.status} progress={p.progress} onPrepare={p.onPrepare} />
+        </div>
+      </section>
+
+      <section className="home__side">
+        {!p.shop ? (
+          <>
+            <h2 className="h2">Start with a sample shop</h2>
+            <p className="muted">Made-up records from three shops, so you can see Siglee work in seconds.</p>
+            <div className="samples">
+              {SAMPLES.map((s) => (
+                <button key={s.file} className="sample" onClick={() => p.onSample(s)}>
+                  <span className="sample__mark">{s.owner.charAt(0)}</span>
+                  <span className="grow">
+                    <b>{s.name}</b>
+                    <small>
+                      {s.kind} · {s.city}, {s.country}
+                    </small>
+                  </span>
+                  <IChevron />
+                </button>
+              ))}
+            </div>
+            <button className="btn btn--ghost" onClick={p.onOwn}>
+              Use my own shop's records
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="kpis">
+              <div>
+                <b>{SAMPLE_SHOPS + p.liveShops}</b>
+                <small>shops in the network{p.liveShops ? "" : " (sample)"}</small>
+              </div>
+              <div>
+                <b>{p.findings.length}</b>
+                <small>findings on your device</small>
+              </div>
+              <div>
+                <b>0</b>
+                <small>records ever shared</small>
+              </div>
+            </div>
+            {p.findings[0] && (
+              <button className="tile" onClick={() => p.onTab("records")}>
+                <span className="tile__k">On your device</span>
+                <b>{p.findings[0].title}</b>
+                <small>{p.findings[0].detail}</small>
+                <span className="tile__go">
+                  See all {p.findings.length} findings <IChevron />
+                </span>
+              </button>
+            )}
+          </>
+        )}
+        {latest && (
+          <button className="tile tile--dark" onClick={() => p.onOpen(latest)}>
+            <span className="tile__k">From the network</span>
+            <b>{latest.title}</b>
+            <small>{latest.cities.join(" · ")}</small>
+            <span className="tile__go">
+              What it means <IChevron />
+            </span>
           </button>
         )}
-      </header>
-      <h1>
-        Every shop sees a little.
-        <br />
-        Together, we see ahead.
-      </h1>
-      <p className="muted">Your device finds patterns in your records. Only tiny, anonymous signals are ever shared.</p>
-      <Orb dots={p.signals} hot={p.relevant.length} pulse={p.status === "available"} />
-      <div className="center">
-        <DeviceLine status={p.status} progress={p.progress} onPrepare={p.onPrepare} />
-      </div>
-
-      {!p.shop ? (
-        <section className="block">
-          <h2 className="label">Try it with a sample shop</h2>
-          <div className="samples">
-            {SAMPLES.map((s) => (
-              <button key={s.file} className="card sample" onClick={() => p.onSample(s)}>
-                <span className="sample__face">{s.owner.charAt(0)}</span>
-                <span>
-                  <b>{s.name}</b>
-                  <small>
-                    {s.kind} · {s.city}
-                  </small>
-                </span>
-                <IChevron />
-              </button>
-            ))}
-          </div>
-          <button className="btn btn--ghost" onClick={p.onOwn}>
-            Use my own shop's records
-          </button>
-          <p className="tiny center">Sample shops use made-up records so you can see Siglee work in seconds.</p>
-        </section>
-      ) : (
-        <>
-          <div className="stats">
-            <div>
-              <b>{SAMPLE_SHOPS + p.liveShops}</b>
-              <small>shops{p.liveShops ? "" : " (sample)"}</small>
-            </div>
-            <div>
-              <b>{p.findings.length}</b>
-              <small>your findings</small>
-            </div>
-            <div>
-              <b>0</b>
-              <small>records shared</small>
-            </div>
-          </div>
-          {p.findings[0] && (
-            <button className="card row" onClick={() => p.onTab("records")}>
-              <span className="ic ic--orange">↑</span>
-              <span className="grow">
-                <b>Found on your device</b>
-                <small>{p.findings[0].title}</small>
-              </span>
-              <IChevron />
-            </button>
-          )}
-        </>
-      )}
-      {latest && (
-        <button className="card row" onClick={() => p.onOpen(latest)}>
-          <span className="ic ic--green">
-            <IGlobe />
-          </span>
-          <span className="grow">
-            <b>Latest collective discovery</b>
-            <small>{latest.title}</small>
-          </span>
-          <IChevron />
-        </button>
-      )}
+      </section>
     </div>
   );
 }
 
 /* ---------------- My records ---------------- */
 
-function RecordsScreen(p: {
-  shop: Shop;
-  rows: Row[];
-  findings: Finding[];
-  sharedIds: string[];
-  status: DeviceStatus;
-  onAdd: (r: Row[]) => void;
-  onShare: (f: Finding) => void;
-  onToast: (t: string) => void;
-}) {
+function RecordsView(p: { shop: Shop; rows: Row[]; findings: Finding[]; sharedIds: string[]; status: DeviceStatus; onAdd: (r: Row[]) => void; onShare: (f: Finding) => void; onToast: (t: string) => void }) {
   const csv = useRef<HTMLInputElement>(null);
   const photo = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
@@ -356,7 +453,7 @@ function RecordsScreen(p: {
       const data = c.toDataURL("image/jpeg", 0.85).split(",")[1] ?? "";
       const read = await readReceiptOnDevice({ mimeType: "image/jpeg", data }, TODAY);
       p.onAdd(read.map((r) => ({ date: r.date, type: r.type, item: r.item.toLowerCase(), qty: r.qty || 1, unitPrice: r.unit_price, ...(r.party ? { party: r.party } : {}), ...(r.ref ? { ref: r.ref } : {}) })));
-      p.onToast(read.length ? `Read ${read.length} lines on your device.` : "Couldn't read lines from that photo.");
+      p.onToast(read.length ? `Gemini Nano read ${read.length} lines on your device.` : "Couldn't read lines from that photo.");
     } catch (e) {
       p.onToast(`Couldn't read the photo: ${(e as Error).message}`);
     } finally {
@@ -365,24 +462,22 @@ function RecordsScreen(p: {
   };
   return (
     <div>
-      <header className="head">
+      <header className="pagehead">
         <div>
-          <h1 className="h1--sm">My records</h1>
+          <p className="eyebrow">My records</p>
+          <h1 className="title">Found without asking</h1>
           <p className="muted">
-            {p.shop.name} · {p.shop.city}. Read on this device, never uploaded.
+            {p.rows.length} lines over {days} days, read on this device. Nothing here is uploaded.
           </p>
         </div>
-      </header>
-      <div className="drop">
-        <span className="chip">{p.rows.length} lines</span>
-        <span className="chip">{days} days</span>
-        <span className="grow" />
-        <button className="mini" onClick={() => csv.current?.click()}>
-          <IUpload /> CSV
-        </button>
-        <button className="mini" onClick={() => photo.current?.click()} disabled={reading} title="Read a receipt or notebook page with Gemini Nano, on this device">
-          <ICamera /> {reading ? "Reading…" : "Photo"}
-        </button>
+        <div className="pagehead__actions">
+          <button className="btn btn--sm btn--ghost" onClick={() => csv.current?.click()}>
+            <IUpload /> Add CSV
+          </button>
+          <button className="btn btn--sm btn--ghost" onClick={() => photo.current?.click()} disabled={reading} title="Read a receipt or notebook page with Gemini Nano, on this device">
+            <ICamera /> {reading ? "Reading…" : "Add photo"}
+          </button>
+        </div>
         <input
           ref={csv}
           type="file"
@@ -400,203 +495,192 @@ function RecordsScreen(p: {
           }}
         />
         <input ref={photo} type="file" accept="image/*" capture="environment" hidden onChange={(e) => (e.target.files?.[0] && void readPhoto(e.target.files[0]), (e.target.value = ""))} />
-      </div>
-      <div className="labelrow">
-        <h2 className="label">Found without asking</h2>
-        <span className="src src--dev">On your device</span>
-      </div>
+      </header>
       {p.findings.length === 0 ? (
-        <p className="muted pad-y">
-          {p.rows.length ? "Nothing stands out yet. Add a few more weeks of records." : "Add your records (a CSV of sales and purchases, or a photo of a receipt) to see what Siglee finds."}{" "}
+        <div className="empty">
+          <p>{p.rows.length ? "Nothing stands out yet. A few more weeks of records will help." : "Add your sales and purchases as a CSV, or a photo of a receipt, to see what Siglee finds."}</p>
           <a href={`${import.meta.env.BASE_URL}samples/template.csv`} download>
-            Download a template
+            Download a CSV template
           </a>
-        </p>
+        </div>
       ) : (
-        <div className="card list">
-          {p.findings.map((f) => (
-            <div key={f.id} className="row">
-              <span className={`ic ic--${ICON[f.kind][1]}`}>{ICON[f.kind][0]}</span>
-              <span className="grow">
-                <b>{f.title}</b>
-                <small>{f.detail}</small>
-              </span>
-              {f.signal &&
-                (p.sharedIds.includes(f.id) ? (
-                  <span className="src src--dev" title="You shared an anonymous signal about this">Shared</span>
-                ) : (
-                  <button className="mini mini--dark" onClick={() => p.onShare(f)}>
-                    Share
-                  </button>
-                ))}
-            </div>
+        <div className="findings">
+          {p.findings.map((f, i) => (
+            <article key={f.id} className="finding" style={{ animationDelay: `${i * 50}ms` }}>
+              <div className="finding__top">
+                <span className={`glyph glyph--${KIND[f.kind].tone}`}>{KIND[f.kind].icon}</span>
+                <span className="finding__k">{KIND[f.kind].label}</span>
+              </div>
+              <h3>{f.title}</h3>
+              <p>{f.detail}</p>
+              {(f.series || f.signal) && (
+              <div className="finding__foot">
+                {f.series ? <Sparkline values={f.series.values} unit={f.series.unit} currency={p.shop.currency} /> : <span />}
+                {f.signal &&
+                  (p.sharedIds.includes(f.id) ? (
+                    <span className="shared">
+                      <ICheck s={14} /> Signal shared
+                    </span>
+                  ) : (
+                    <button className="textbtn textbtn--strong" onClick={() => p.onShare(f)}>
+                      Share signal <IChevron s={14} />
+                    </button>
+                  ))}
+              </div>
+              )}
+            </article>
           ))}
         </div>
       )}
-      <div className="pill pill--green wide">
-        <span className="dot" />
-        Works offline · nothing personal leaves this device
+    </div>
+  );
+}
+
+/* ---------------- Share ---------------- */
+
+function Dialog({ label, onClose, children, wide = false }: { label: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [onClose]);
+  return (
+    <div className="dialog" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={`dialog__panel ${wide ? "dialog__panel--wide" : ""}`}>
+        <button className="dialog__x" aria-label="Close" onClick={onClose}>
+          <IClose />
+        </button>
+        {children}
       </div>
     </div>
   );
 }
 
-const ICON: Record<Finding["kind"], [string, string]> = {
-  cost: ["↑", "orange"],
-  margin: ["%", "orange"],
-  credit: ["!", "amber"],
-  soldout: ["⌛", "green"],
-  duplicate: ["×2", "blue"],
-  weekday: ["↓", "blue"],
-};
-
-/* ---------------- Share sheet ---------------- */
-
-function ShareSheet({ finding: f, shop, onShare, onClose }: { finding: Finding; shop: Shop; onShare: () => void; onClose: () => void }) {
+function ShareDialog({ finding: f, shop, onShare, onClose }: { finding: Finding; shop: Shop; onShare: () => void; onClose: () => void }) {
   const s = f.signal!;
-  const hidden = [f.facts.party, f.facts.now != null ? `${shop.currency}${Number(f.facts.now).toLocaleString("en-US")} a unit` : null, shop.name].filter(Boolean) as string[];
+  const hidden = [f.facts.now != null ? `${money(Number(f.facts.now), shop.currency)} per unit` : null, shop.name].filter(Boolean) as string[];
   return (
-    <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label="Share a signal">
-      <div className="sheet">
-        <header className="sheet__head">
-          <button className="iconbtn" aria-label="Back" onClick={onClose}>
-            <IBack />
-          </button>
-          <h2>Share a signal?</h2>
-        </header>
-        <div className="card hero-card">
-          <span className="pill pill--white">
-            <span className="dot" />
-            Private &amp; independent
-          </span>
-          <h3>Your books stay yours.</h3>
-          <p className="muted">Only the small card below would leave this device, and only if you agree.</p>
-        </div>
-        <div className="card box">
-          <div className="kicker">Your finding · stays here</div>
+    <Dialog label="Share a signal" onClose={onClose}>
+      <p className="eyebrow">Share a signal</p>
+      <h2 className="title">Your books stay yours.</h2>
+      <p className="muted">Only the highlighted card would leave this device, and only if you agree.</p>
+      <div className="compare">
+        <div className="compare__box">
+          <span className="kicker">Stays on this device</span>
           <b>{f.title}</b>
-          <div className="small">
+          <span className="struck">
             {hidden.map((h) => (
               <s key={h}>{h}</s>
             ))}
-            {hidden.length ? " · " : ""}
-            {shop.city}
-          </div>
+          </span>
         </div>
-        <div className="center arrow">
+        <span className="compare__arrow">
           <IArrowDown />
+        </span>
+        <div className="compare__box compare__box--out">
+          <span className="kicker">Would be shared</span>
+          <dl className="sig">
+            <div>
+              <dt>Item</dt>
+              <dd>{s.item}</dd>
+            </div>
+            <div>
+              <dt>Change</dt>
+              <dd>{s.band}</dd>
+            </div>
+            <div>
+              <dt>Period</dt>
+              <dd>{s.period}</dd>
+            </div>
+            <div>
+              <dt>City</dt>
+              <dd>{shop.city}</dd>
+            </div>
+          </dl>
+          <span className="fine">Rounded to a 5-point band. No names, amounts or customers.</span>
         </div>
-        <div className="card box box--out">
-          <div className="kicker kicker--orange">What gets shared</div>
-          <div className="mono">
-            <mark>{s.item}</mark> <mark>{s.band}</mark> <mark>{s.period}</mark> <mark>{shop.city}</mark>
-          </div>
-          <div className="tiny">Rounded. No names, no amounts, no customers.</div>
-        </div>
-        <div className="stack">
-          <button className="btn" onClick={onShare}>
-            Share this signal
-          </button>
-          <button className="btn btn--ghost" onClick={onClose}>
-            Keep it private
-          </button>
-        </div>
-        <p className="tiny center">
-          <IShield s={13} /> Rounded and stripped on this device before anything is sent.
-        </p>
       </div>
-    </div>
+      <div className="row2">
+        <button className="btn btn--ghost" onClick={onClose}>
+          Keep it private
+        </button>
+        <button className="btn" onClick={onShare}>
+          Share this signal
+        </button>
+      </div>
+      <p className="fine center">
+        <IShield s={13} /> Rounded and stripped on this device before anything is sent.
+      </p>
+    </Dialog>
   );
 }
 
 /* ---------------- Discoveries ---------------- */
 
-function DiscoverScreen({ discoveries, relevant, liveCount, liveError, onOpen }: { discoveries: Discovery[]; relevant: Discovery[]; liveCount: number; liveError: boolean; onOpen: (d: Discovery) => void }) {
+function DiscoverView({ discoveries, relevant, liveCount, liveError, onOpen }: { discoveries: Discovery[]; relevant: Discovery[]; liveCount: number; liveError: boolean; onOpen: (d: Discovery) => void }) {
   const rel = new Set(relevant.map((d) => d.id));
+  const [lead, ...rest] = discoveries;
   return (
     <div>
-      <header className="head">
+      <header className="pagehead">
         <div>
-          <h1 className="h1--sm">Discoveries</h1>
+          <p className="eyebrow">Discoveries</p>
+          <h1 className="title">What the network sees</h1>
           <p className="muted">Patterns no single shop could see, from anonymous signals only.</p>
         </div>
+        <span className="note">{liveCount ? `${liveCount} live signals + sample data` : "Sample data"}</span>
       </header>
-      {discoveries[0] && (
-        <button className="feature" onClick={() => onOpen(discoveries[0]!)}>
-          <Basket item={discoveries[0].item} />
-          <span className="pill pill--white">
-            <span className="dot" />
-            Collective discovery
-          </span>
-          <h2>{discoveries[0].title}</h2>
-          <span className="feature__cta">
-            View details <IChevron />
-          </span>
+      {lead && (
+        <button className="lead" onClick={() => onOpen(lead)}>
+          <div className="lead__text">
+            <span className="tile__k">Collective discovery{rel.has(lead.id) ? " · affects your shop" : ""}</span>
+            <h2>{lead.title}</h2>
+            <p>
+              {lead.signals} signals · {lead.agreement.toLowerCase()} agreement · typical change {lead.band}
+            </p>
+            <span className="tile__go">
+              What it means <IChevron />
+            </span>
+          </div>
+          <CityBars rows={lead.byCity} kind={lead.kind} />
         </button>
       )}
-      <div className="labelrow">
-        <h2 className="label">All discoveries</h2>
-        <span className="tiny">{liveCount ? `${liveCount} live signals + sample data` : "Sample data"}</span>
-      </div>
-      <div className="card list">
-        {discoveries.map((d) => (
-          <button key={d.id} className="row rowbtn" onClick={() => onOpen(d)}>
-            <span className={`ic ic--${d.kind === "cost" ? "orange" : "green"}`}>{d.kind === "cost" ? "↑" : "⌛"}</span>
+      <div className="dlist">
+        {rest.map((d) => (
+          <button key={d.id} className="ditem" onClick={() => onOpen(d)}>
+            <span className={`glyph glyph--${d.kind === "cost" ? "warn" : "good"}`}>{d.kind === "cost" ? <ITrend /> : <IBox />}</span>
             <span className="grow">
               <b>{d.title}</b>
               <small>
                 {d.cities.slice(0, 4).join(" · ")}
-                {d.cities.length > 4 ? ` +${d.cities.length - 4}` : ""} · {d.agreement} agreement
+                {d.cities.length > 4 ? ` +${d.cities.length - 4} more` : ""}
               </small>
             </span>
-            {rel.has(d.id) && <span className="src src--orange">Affects you</span>}
+            {rel.has(d.id) && <span className="affects">Affects you</span>}
             <IChevron />
           </button>
         ))}
       </div>
-      <p className="tiny pad-y">
-        Starting data is simulated (sample) so you can see the collective work; every shared signal is added live.
+      <p className="fine">
+        The starting network is simulated sample data, so you can see the collective working. Every signal shared from the app is added live.
         {liveError ? " Live signals couldn't be loaded right now." : ""}
       </p>
     </div>
   );
 }
 
-function Basket({ item }: { item: string }) {
-  const color = item.includes("oil") ? "#e8b13a" : item.includes("bread") ? "#d39a5a" : "#e0452e";
-  return (
-    <svg className="feature__art" width="200" height="120" viewBox="0 0 200 120" aria-hidden="true">
-      <g fill={color}>
-        <circle cx="96" cy="58" r="22" />
-        <circle cx="136" cy="70" r="20" />
-        <circle cx="70" cy="80" r="18" />
-        <circle cx="118" cy="94" r="19" />
-        <circle cx="160" cy="98" r="16" />
-      </g>
-      {color === "#e0452e" && (
-        <g stroke="#4c9a3f" strokeWidth="3" strokeLinecap="round" fill="none">
-          <path d="M90 38l6 4 6-4" />
-          <path d="M130 51l6 4 6-4" />
-          <path d="M64 63l6 4 6-4" />
-        </g>
-      )}
-      <path d="M30 116 Q100 92 200 104 L200 120 L30 120Z" fill="#8b5a3a" opacity=".9" />
-    </svg>
-  );
-}
-
-function DiscoverySheet({ d, mine, onClose, onToday }: { d: Discovery; mine: boolean; onClose: () => void; onToday: () => void }) {
+function DiscoveryDialog({ d, mine, onClose, onToday }: { d: Discovery; mine: boolean; onClose: () => void; onToday: () => void }) {
   const [meaning, setMeaning] = useState<Meaning | null>(null);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState(false);
   const stats = `Item: ${d.item}. Kind: ${d.kind === "cost" ? "cost to shops" : "demand (selling out)"}. Cities: ${d.cities.join(", ")} (${d.countries.join(", ")}). Typical change: ${d.band}. Signals: ${d.signals}. Agreement: ${d.agreement}.`;
   const explain = async () => {
     setBusy(true);
-    setErr(null);
+    setErr(false);
     try {
       setMeaning(await explainInCloud(stats));
     } catch {
-      setErr("The cloud is busy right now.");
+      setErr(true);
     } finally {
       setBusy(false);
     }
@@ -609,66 +693,52 @@ function DiscoverySheet({ d, mine, onClose, onToday }: { d: Discovery; mine: boo
       ? `${cap(d.item)} costs rose together in ${d.cities.length} cities (${d.band}). That points to a wider supply squeeze rather than one supplier. Shops that buy ahead and adjust prices early tend to protect their margins.`
       : `${cap(d.item)} is selling out on the same day in ${d.cities.length} cities. Demand is strong: preparing more on that day is likely to pay off.`;
   return (
-    <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label={d.title}>
-      <div className="sheet sheet--flush">
-        <div className="dhero">
-          <button className="iconbtn iconbtn--light" aria-label="Close" onClick={onClose}>
-            <IClose />
-          </button>
-          <Basket item={d.item} />
-          <div className="dhero__text">
-            <span className="pill pill--white">
-              <span className="dot" />
-              Collective discovery
-            </span>
-            <h2>{d.title}</h2>
-          </div>
+    <Dialog label={d.title} onClose={onClose} wide>
+      <p className="eyebrow">Collective discovery</p>
+      <h2 className="title">{d.title}</h2>
+      <div className="kpis kpis--tight">
+        <div>
+          <b>{d.agreement}</b>
+          <small>agreement</small>
         </div>
-        <div className="pad">
-          <div className="card stats stats--tight">
-            <div>
-              <b>{d.agreement}</b>
-              <small>agreement</small>
-            </div>
-            <div>
-              <b>{d.cities.length} cities</b>
-              <small>{d.cities.slice(0, 3).join(" · ")}</small>
-            </div>
-            <div>
-              <b>{d.band}</b>
-              <small>typical change</small>
-            </div>
-          </div>
-          <h3 className="h3">What this means</h3>
-          <p className="muted">{meaning?.text ?? (busy ? "Gemini is reading the signals…" : fallback)}</p>
-          <div className="srcrow">
-            <span className="src src--blue">{meaning ? (meaning.where === "cloud" ? "Gemini, in the cloud" : "Gemini Nano, on this device") : busy ? "Asking Gemini…" : "Worked out on this device"}</span>
-            <span className="src src--dev">signals only</span>
-            {d.live ? <span className="src src--orange">{d.live} live</span> : <span className="src">sample data</span>}
-          </div>
-          {err && (
-            <p className="tiny">
-              {err}{" "}
-              <button className="linkbtn" onClick={() => void explain()}>
-                Try again
-              </button>
-            </p>
-          )}
-          <p className="tiny">
-            What Gemini was given: <span className="mono">{stats}</span>
-          </p>
-          <button className="btn" onClick={onToday}>
-            {mine ? "See what this means for my shop" : "See today's moves"}
-          </button>
+        <div>
+          <b>{d.cities.length}</b>
+          <small>cities</small>
+        </div>
+        <div>
+          <b>{d.band}</b>
+          <small>typical change</small>
         </div>
       </div>
-    </div>
+      <CityBars rows={d.byCity} kind={d.kind} />
+      <h3 className="h3">What this means</h3>
+      <p className="body">{meaning?.text ?? (busy ? "Gemini is reading the signals…" : fallback)}</p>
+      <p className="by">
+        {meaning ? (meaning.where === "cloud" ? `Gemini (${CLOUD_MODEL}), in the cloud` : "Gemini Nano, on this device") : busy ? "Asking Gemini…" : "Worked out on this device"} · from signals only
+        {d.live ? ` · ${d.live} live signals` : " · sample data"}
+        {err && (
+          <>
+            {" · "}
+            <button className="textbtn" onClick={() => void explain()}>
+              Ask again
+            </button>
+          </>
+        )}
+      </p>
+      <details className="given">
+        <summary>Exactly what Gemini was given</summary>
+        <code>{stats}</code>
+      </details>
+      <button className="btn" onClick={onToday}>
+        {mine ? "See what this means for my shop" : "See today's moves"}
+      </button>
+    </Dialog>
   );
 }
 
 /* ---------------- Today ---------------- */
 
-function TodayScreen({ shop, findings, relevant, status }: { shop: Shop; findings: Finding[]; relevant: Discovery[]; status: DeviceStatus }) {
+function TodayView({ shop, findings, relevant, status }: { shop: Shop; findings: Finding[]; relevant: Discovery[]; status: DeviceStatus }) {
   const [moves, setMoves] = useState<Move[] | null>(null);
   const [by, setBy] = useState<"nano" | "rules">("rules");
   const [busy, setBusy] = useState(false);
@@ -713,51 +783,49 @@ function TodayScreen({ shop, findings, relevant, status }: { shop: Shop; finding
   };
 
   return (
-    <div>
-      <header className="head">
+    <div className="today">
+      <header className="pagehead">
         <div>
-          <h1 className="h1--sm">Today's moves</h1>
-          <p className="muted">From your records and the collective. You decide.</p>
+          <p className="eyebrow">Today</p>
+          <h1 className="title">Your moves for today</h1>
+          <p className="muted">From your records and the network. You decide.</p>
         </div>
       </header>
-      {busy && !moves && <p className="muted pad-y">Gemini Nano is thinking on your device…</p>}
-      <div className="stack">
-        {(moves ?? []).map((m) => (
-          <div key={m.title} className={`card move ${done.includes(m.title) ? "move--done" : ""}`}>
-            <span className={`src ${m.source === "collective" ? "src--blue" : "src--dev"}`}>{m.source === "collective" ? "From the collective" : "From your records"}</span>
-            <b>{m.title}</b>
-            <small>{m.why}</small>
-            <div className="move__actions">
-              <button className="mini" onClick={() => setDone((d) => (d.includes(m.title) ? d.filter((x) => x !== m.title) : [...d, m.title]))}>
-                <ICheck s={15} /> {done.includes(m.title) ? "Done" : "Mark done"}
-              </button>
-              {debt && /remind|payment|paid|bello|owe/i.test(m.title) && (
-                <button className="mini" onClick={() => void writeReminder()}>
-                  Write the message
+      {busy && !moves && <p className="muted">Gemini Nano is thinking on your device…</p>}
+      <ol className="moves">
+        {(moves ?? []).map((m, i) => (
+          <li key={m.title} className={`move ${done.includes(m.title) ? "is-done" : ""}`} style={{ animationDelay: `${i * 60}ms` }}>
+            <span className="move__n">{i + 1}</span>
+            <div className="grow">
+              <span className={`move__src ${m.source === "collective" ? "is-net" : "is-own"}`}>{m.source === "collective" ? "From the network" : "From your records"}</span>
+              <b>{m.title}</b>
+              <p>{m.why}</p>
+              <div className="move__actions">
+                <button className="textbtn" onClick={() => setDone((d) => (d.includes(m.title) ? d.filter((x) => x !== m.title) : [...d, m.title]))}>
+                  <ICheck s={14} /> {done.includes(m.title) ? "Done" : "Mark done"}
                 </button>
-              )}
+                {debt && /remind|payment|paid|owe/i.test(m.title) && (
+                  <button className="textbtn textbtn--strong" onClick={() => void writeReminder()}>
+                    Write the message
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
+          </li>
         ))}
-      </div>
-      {moves && !moves.length && <p className="muted pad-y">No moves today: nothing in your records needs attention.</p>}
-      <p className="tiny center pad-y">{by === "nano" ? "Written by Gemini Nano on this device." : "Worked out on this device."} Your records never left it.</p>
+      </ol>
+      {moves && !moves.length && <p className="muted">Nothing needs attention today.</p>}
+      <p className="by">{by === "nano" ? "Written by Gemini Nano on this device." : "Worked out on this device."} Your records never left it.</p>
       {draft && (
-        <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label="Reminder">
-          <div className="sheet">
-            <header className="sheet__head">
-              <button className="iconbtn" aria-label="Close" onClick={() => setDraft(null)}>
-                <IClose />
-              </button>
-              <h2>Message for {draft.to}</h2>
-            </header>
-            <textarea className="draft" value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} rows={6} />
-            <p className="tiny">Drafted on your device. Nothing is sent by Siglee.</p>
-            <button className="btn" onClick={() => void navigator.clipboard?.writeText(draft.text).then(() => setDraft(null))}>
-              Copy message
-            </button>
-          </div>
-        </div>
+        <Dialog label={`Message for ${draft.to}`} onClose={() => setDraft(null)}>
+          <p className="eyebrow">Drafted on your device</p>
+          <h2 className="title">Message for {draft.to}</h2>
+          <textarea className="draft" value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} rows={6} />
+          <p className="fine">Siglee doesn't send anything. Copy it into WhatsApp, SMS or email.</p>
+          <button className="btn" onClick={() => void navigator.clipboard?.writeText(draft.text).then(() => setDraft(null))}>
+            Copy message
+          </button>
+        </Dialog>
       )}
     </div>
   );
@@ -765,9 +833,9 @@ function TodayScreen({ shop, findings, relevant, status }: { shop: Shop; finding
 
 function NoShop({ onHome }: { onHome: () => void }) {
   return (
-    <div className="center pad-y">
-      <p className="muted">Pick a sample shop or add your own first.</p>
-      <button className="btn" onClick={onHome}>
+    <div className="empty">
+      <p>Pick a sample shop or add your own first.</p>
+      <button className="btn btn--sm" onClick={onHome}>
         Go to Home
       </button>
     </div>
@@ -776,28 +844,23 @@ function NoShop({ onHome }: { onHome: () => void }) {
 
 /* ---------------- Your own shop ---------------- */
 
-function SetupSheet({ onClose, onDone }: { onClose: () => void; onDone: (s: Shop) => void }) {
+function SetupDialog({ onClose, onDone }: { onClose: () => void; onDone: (s: Shop) => void }) {
   const [name, setName] = useState("");
   const [owner, setOwner] = useState("");
   const [city, setCity] = useState(CITIES[0]!.city);
   const [currency, setCurrency] = useState(CURRENCIES[0]!);
   return (
-    <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label="Your shop">
+    <Dialog label="Your shop" onClose={onClose}>
       <form
-        className="sheet"
         onSubmit={(e) => {
           e.preventDefault();
           if (!name.trim()) return;
           onDone({ name: name.trim(), owner: owner.trim() || name.trim(), city, country: CITIES.find((c) => c.city === city)?.country ?? "", currency });
         }}
       >
-        <header className="sheet__head">
-          <button type="button" className="iconbtn" aria-label="Close" onClick={onClose}>
-            <IClose />
-          </button>
-          <h2>Your shop</h2>
-        </header>
-        <p className="muted">Kept on this device only. The city is the only thing that's ever attached to a shared signal.</p>
+        <p className="eyebrow">Your shop</p>
+        <h2 className="title">Kept on this device</h2>
+        <p className="muted">The city is the only thing ever attached to a signal you choose to share.</p>
         <label className="field">
           Shop name
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ada's Kitchen" required maxLength={40} />
@@ -806,7 +869,7 @@ function SetupSheet({ onClose, onDone }: { onClose: () => void; onDone: (s: Shop
           Your first name
           <input value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="e.g. Ada" maxLength={24} />
         </label>
-        <div className="fields2">
+        <div className="row2">
           <label className="field">
             City
             <select value={city} onChange={(e) => setCity(e.target.value)}>
@@ -830,6 +893,6 @@ function SetupSheet({ onClose, onDone }: { onClose: () => void; onDone: (s: Shop
         </div>
         <button className="btn">Continue</button>
       </form>
-    </div>
+    </Dialog>
   );
 }
