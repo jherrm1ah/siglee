@@ -21,7 +21,8 @@ No account, no payment.
    an unpaid debt, a shrinking margin, bread selling out on Fridays, tomato costs up 23%, a double charge.
    Below them, **Ask your records** ("Who still owes me money?") is answered by Gemini Nano on the device.
 3. Tap **Share** next to the tomato finding. Compare what stays on the device with the tiny signal that would be shared.
-4. Open **Discoveries**: tomato prices rising in 3 cities on 2 continents at once. Open it to see Gemini's explanation,
+4. Open **Discoveries**: tomato prices rising in 3 cities on 2 continents at once. Tap **Building materials** to see
+   cement rising in Lagos, Accra and Dhaka; the categories also cover household goods, fuel and farm inputs. Open it to see Gemini's explanation,
    and exactly what Gemini was given (statistics only).
 5. Open **Today**: concrete moves for Ada, each marked *from your records* or *from the collective*. Tap **Write the
    message** for a polite reminder drafted on the device.
@@ -54,8 +55,8 @@ the cloud (`PREFER_IN_CLOUD`) only ever sees anonymous signal statistics. The ap
 
 ### About the sample data
 
-Until enough real shops contribute, Siglee starts from **clearly labelled sample signals** (about 214 simulated shops in 11
-cities, generated in `src/collective.ts`) so the collective can be seen working. The three sample shops' records
+Until enough real shops contribute, Siglee starts from **clearly labelled sample signals** (about 505 simulated shops in 11
+cities: food stalls, hardware stores, household shops, gas sellers and farm suppliers, generated in `src/collective.ts`) so the collective can be seen working. The three sample shops' records
 (`public/samples/*.csv`, made by `scripts/make-samples.mjs`) are also made up. Every signal shared from the app is real and
 added live.
 
@@ -99,6 +100,7 @@ or debug tokens are in this repository.
 - `src/records.ts`: reading a shop's CSV.
 - `src/analyze.ts`: private findings and the anonymous signals they can produce (bands hide exact figures).
 - `src/collective.ts`: signals across shops, sample data, and collective discoveries.
+- `src/catalog.ts`: product categories (food, building materials, household, fuel and energy, farm inputs).
 - `src/moves.ts`: today's moves without AI (fallback).
 - `src/ask.ts`: the private summary behind "Ask your records", and simple answers without AI.
 - `src/limits.ts`: one signal per item per week from a device.

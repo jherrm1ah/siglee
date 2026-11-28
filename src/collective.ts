@@ -35,7 +35,9 @@ const countryOf = (city: string) => CITIES.find((c) => c.city === city)?.country
 /**
  * Sample world (demo data): tomato costs rising in Lagos, Nairobi and Jakarta;
  * cooking oil rising in São Paulo, Mexico City and Jakarta; flour and rice
- * steady; Friday/Saturday demand for bread and meals selling out in many cities.
+ * steady; bread selling out on Fridays in many cities. Beyond food: cement,
+ * iron rods and paint rising in some cities, cooking gas and fertilizer rising
+ * across continents, bar soap up in East Africa and Dhaka; the rest steady.
  */
 export function sampleSignals(now = Date.parse("2026-11-27T12:00:00Z")): StoredSignal[] {
   let seed = 42;
@@ -57,11 +59,34 @@ export function sampleSignals(now = Date.parse("2026-11-27T12:00:00Z")): StoredS
     for (let i = 0; i < Math.round(n * 0.25); i++) add("rice", city, spread(2, 3));
     if (rnd() < 0.85) for (let i = 0; i < Math.round(n * 0.35); i++) add("bread", city, 0, "demand", "Friday");
   }
+  // Beyond food: hardware stores, household shops, gas sellers and farm suppliers (their own sample shops).
+  seed = 4242;
+  const story = (item: string, perShop: number, shops: (n: number) => number, risingIn: string[], rise: number, w = 4) => {
+    for (const { city } of CITIES) {
+      const n = Math.round(shops(shopsIn(city)) * perShop);
+      for (let i = 0; i < n; i++) add(item, city, risingIn.includes(city) ? spread(rise, w) : spread(1.5, 3));
+    }
+  };
+  const hardware = (n: number) => Math.round(n * 0.6);
+  const household = (n: number) => Math.round(n * 0.45);
+  const energy = (n: number) => Math.round(n * 0.45);
+  const farm = (n: number) => Math.round(n * 0.45);
+  story("cement", 0.9, hardware, ["Lagos", "Accra", "Dhaka"], 17);
+  story("iron rods", 0.6, hardware, ["Kaduna", "Accra", "Surabaya"], 13);
+  story("paint", 0.6, hardware, ["Lagos", "Nairobi", "Mexico City"], 12);
+  story("tiles", 0.5, hardware, [], 0);
+  story("roofing sheets", 0.45, hardware, [], 0);
+  story("bar soap", 0.7, household, ["Nairobi", "Mombasa", "Dhaka"], 11, 3);
+  story("detergent", 0.7, household, [], 0);
+  story("cooking gas", 0.9, energy, ["Nairobi", "Mombasa", "Accra", "Dhaka"], 18);
+  story("kerosene", 0.6, energy, [], 0);
+  story("fertilizer", 0.9, farm, ["Kaduna", "Nairobi", "Dhaka", "São Paulo"], 16);
+  story("seeds", 0.6, farm, [], 0);
   return out;
 }
 
 /** How many distinct shops the sample world stands for (each contributes several signals). */
-export const SAMPLE_SHOPS = 214;
+export const SAMPLE_SHOPS = 214 + 132 + 97 * 3; // food shops, hardware stores, household, gas sellers, farm suppliers
 
 /**
  * Privacy floor: a city only counts once at least this many signals (shops)
@@ -179,7 +204,8 @@ export function localPrices(signals: StoredSignal[], country: string | "all"): L
     const mid = median(shown.map((s) => s.mid));
     out.push({ item, mid, band: band(mid).band, cities, signals: shown.length, hidden });
   }
-  return out.sort((a, b) => b.mid - a.mid);
+  // Biggest jump in any one city first, so what needs attention is at the top.
+  return out.sort((a, b) => b.cities[0]!.mid - a.cities[0]!.mid || b.mid - a.mid);
 }
 
 /** Countries that have signals, most signals first. */

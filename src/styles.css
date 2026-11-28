@@ -336,3 +336,14 @@ s { color: var(--faint); }
 .ask__answer { padding: 14px 16px; border-radius: 16px; background: var(--surface); display: grid; gap: 6px; animation: enter 320ms var(--ease) both; }
 .ask__q { font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .ask__by { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--info); font-weight: 600; }
+
+/* Product categories on Discover */
+.cats { display: flex; gap: 8px; margin: -6px 0 18px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.cats::-webkit-scrollbar { display: none; }
+.cat { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 999px; background: var(--raised); box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line2); font-size: 13.5px; font-weight: 600; color: var(--text); transition: background 150ms; }
+.cat span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.cat:hover { background: var(--surface); }
+.cat.is-on { background: var(--ink); color: var(--page); box-shadow: none; }
+.cat.is-on span { color: rgba(255, 255, 255, 0.6); }
+.near__name { display: grid; gap: 1px; }
+.near__name small { font-size: 11.5px; color: var(--muted); font-weight: 500; }

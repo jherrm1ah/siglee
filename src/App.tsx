@@ -3,6 +3,7 @@ import { askOnDevice, configured, deviceStatus, explainInCloud, movesOnDevice, p
 import { analyze, money, type Finding } from "./analyze";
 import { CITIES, countriesWithSignals, discover, localPrices, MIN_CROWD, sampleSignals, SAMPLE_SHOPS, type Discovery, type StoredSignal } from "./collective";
 import { answerWithoutAI, facts as recordFacts, QUESTIONS, summary as recordSummary } from "./ask";
+import { CATEGORIES, categoryLabel, categoryOf, type CategoryId } from "./catalog";
 import { movesWithoutAI } from "./moves";
 import { parseCsv, type Row } from "./records";
 import { CURRENCIES, SAMPLES, type Shop } from "./shops";
@@ -761,10 +762,21 @@ function DiscoverView({
     setArea(a);
     save("siglee.area.v1", a);
   };
+  const [cat, setCat] = useState<CategoryId | "all">(() => load("siglee.category.v1", "all"));
+  const pickCat = (c: CategoryId | "all") => {
+    setCat(c);
+    save("siglee.category.v1", c);
+  };
+  const inCat = (item: string) => cat === "all" || categoryOf(item) === cat;
   const countries = useMemo(() => countriesWithSignals(signals), [signals]);
-  const prices = useMemo(() => localPrices(signals, area === "all" ? "all" : area), [signals, area]);
+  const allPrices = useMemo(() => localPrices(signals, area === "all" ? "all" : area), [signals, area]);
+  const prices = allPrices.filter((p) => inCat(p.item));
+  const shown = discoveries.filter((d) => inCat(d.item));
+  const counts = new Map<string, number>();
+  for (const p of allPrices) counts.set(categoryOf(p.item), (counts.get(categoryOf(p.item)) ?? 0) + 1);
+  const cats = [...CATEGORIES.map((c) => ({ id: c.id as CategoryId, label: c.label })), { id: "other" as CategoryId, label: "Other" }].filter((c) => counts.get(c.id));
   // Discoveries that touch the chosen country come first.
-  const ordered = area === "all" ? discoveries : [...discoveries.filter((d) => d.countries.includes(area)), ...discoveries.filter((d) => !d.countries.includes(area))];
+  const ordered = area === "all" ? shown : [...shown.filter((d) => d.countries.includes(area)), ...shown.filter((d) => !d.countries.includes(area))];
   const [lead, ...rest] = ordered;
   return (
     <div>
@@ -790,20 +802,33 @@ function DiscoverView({
           <IChevronDown />
         </label>
       </header>
+      <div className="cats" role="tablist" aria-label="Product categories">
+        <button role="tab" aria-selected={cat === "all"} className={`cat ${cat === "all" ? "is-on" : ""}`} onClick={() => pickCat("all")}>
+          All products <span>{allPrices.length}</span>
+        </button>
+        {cats.map((c) => (
+          <button key={c.id} role="tab" aria-selected={cat === c.id} className={`cat ${cat === c.id ? "is-on" : ""}`} onClick={() => pickCat(c.id)}>
+            {c.label} <span>{counts.get(c.id)}</span>
+          </button>
+        ))}
+      </div>
       <section className="near">
         <div className="near__head">
           <h2 className="h2">{area === "all" ? "Prices everywhere" : `Prices near you · ${area}`}</h2>
           <span className="note">{liveCount ? `${liveCount} live signals + sample data` : "Sample data"} · last 2 weeks</span>
         </div>
         {prices.length === 0 ? (
-          <p className="muted">No price signals from {area} yet. Be the first shop to share one.</p>
+          <p className="muted">No {cat === "all" ? "" : `${categoryLabel(cat).toLowerCase()} `}price signals from {area === "all" ? "anywhere" : area} yet. Be the first shop to share one.</p>
         ) : (
           <div className="near__table" role="table" aria-label="Price changes by city">
             {prices.map((p) => (
               <div className="near__row" role="row" key={p.item}>
                 <span className="near__item" role="cell">
                   <span className={`glyph glyph--${p.cities[0]!.mid >= 10 ? "warn" : "good"}`}>{p.cities[0]!.mid >= 10 ? <ITrend /> : <IFlat />}</span>
-                  <b>{cap(p.item)}</b>
+                  <span className="near__name">
+                    <b>{cap(p.item)}</b>
+                    {cat === "all" && <small>{categoryLabel(categoryOf(p.item))}</small>}
+                  </span>
                 </span>
                 <span className="near__cities" role="cell">
                   {p.cities.slice(0, area === "all" ? 6 : 4).map((c) => (
@@ -823,7 +848,11 @@ function DiscoverView({
           </div>
         )}
       </section>
-      <h2 className="h2 h2--section">{area === "all" ? "Collective discoveries" : `Discoveries · ${area} first`}</h2>
+      <h2 className="h2 h2--section">
+        {area === "all" ? "Collective discoveries" : `Discoveries · ${area} first`}
+        {cat !== "all" ? ` · ${categoryLabel(cat)}` : ""}
+      </h2>
+      {!lead && <p className="muted">No collective discoveries in {categoryLabel(cat as CategoryId).toLowerCase()} yet.</p>}
       {lead && (
         <button className="lead" onClick={() => onOpen(lead)}>
           <div className="lead__text">
