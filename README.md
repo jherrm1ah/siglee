@@ -19,6 +19,9 @@ No account, no payment.
    Without Gemini Nano, everything still works: findings are worked out on the device, and the cloud explains discoveries.
 2. Tap **Ada's Kitchen** (a sample food stall in Lagos). Under **My records**, see what was found without asking:
    an unpaid debt, a shrinking margin, bread selling out on Fridays, tomato costs up 23%, a double charge.
+   Each cost has a **Fair price check**: tomato is *in line with the market* (Lagos shops see +20–25% too), but flour
+   is *above the market*: Bola Flour raised it 19% while Lagos sees +0–5%, about ₦8,500 a bag too much. No shop shared a
+   price: your own prices are compared with the network's rounded rate of change, on the device.
    Below them, **Ask your records** ("Who still owes me money?") is answered by Gemini Nano on the device.
 3. Tap **Share** next to the tomato finding. Compare what stays on the device with the tiny signal that would be shared.
 4. Open **Discoveries**: tomato prices rising in 3 cities on 2 continents at once. Tap **Building materials** to see
@@ -104,6 +107,7 @@ or debug tokens are in this repository.
 - `src/records.ts`: reading a shop's CSV.
 - `src/analyze.ts`: private findings and the anonymous signals they can produce (bands hide exact figures).
 - `src/collective.ts`: signals across shops, sample data, and collective discoveries.
+- `src/price.ts`: fair price check and estimated price (your prices against the network's rate of change).
 - `src/impact.ts`: money at stake, a discovery priced for one shop from its own records.
 - `src/feed.ts`: the anonymous live feed (Just shared).
 - `src/ledger.ts`: the record of what left this device.

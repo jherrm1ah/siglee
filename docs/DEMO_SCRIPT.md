@@ -17,6 +17,9 @@ SAY: "Ada's records stay on her laptop. Without being asked, Siglee finds what s
 her stew pack margin down from 31 to 18 percent, a customer who hasn't paid in 41 days, bread selling out every
 Friday, and a double charge. All on her device."
 DO (if time allows): scroll to **Ask your records** and tap "Who still owes me money?".
+DO: point at the **Fair price check** on the flour card.
+SAY: "And it can tell when she's being overcharged. Her flour supplier raised prices 19 percent. Other Lagos shops see
+almost nothing. Nobody shared a price: Siglee compares rates of change, anonymously."
 SAY: "She can even ask her records a question. Gemini Nano answers right here; the question never leaves her laptop."
 
 ## 3. Share a signal, not the books (0:55 to 1:25)

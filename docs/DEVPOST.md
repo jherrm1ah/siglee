@@ -34,6 +34,9 @@ is what makes collective intelligence possible.
 - **Money at stake.** A collective discovery becomes money for one shop: "about ₦15,402 more next month at your usage;
   buying one week ahead saves ₦3,851", worked out on the device from the shop's own records. The network gives the
   rate; the records give the size. Neither side alone could say it.
+- **Fair price check.** Is my supplier overcharging me? Siglee compares the shop's own price rise with the network's rise
+  for the same product nearby: "Bola Flour raised flour 19%; Lagos shops see +0–5%: about ₦8,519 a bag above the
+  market. Worth negotiating." Plus an estimated price in 2 weeks. Nobody shares a price: only rounded rates of change.
 - **Live, and anonymous.** "Just shared" shows signals arriving from other shops in real time (Firestore listeners):
   "A building materials seller in Accra: cement cost +15–20%". No names, no amounts, and cities only appear once 5 shops
   share there.

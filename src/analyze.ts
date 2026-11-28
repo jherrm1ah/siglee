@@ -61,6 +61,12 @@ export function band(p: number): { band: string; mid: number } {
   return { band: `${sign}${lo}–${lo + 5}%`, mid: (p < 0 ? -1 : 1) * (lo + 2.5) };
 }
 
+function supplierOf(rs: Row[]): string | undefined {
+  const n = new Map<string, number>();
+  for (const r of rs) if (r.party) n.set(r.party, (n.get(r.party) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
 export function money(n: number, currency = "₦"): string {
   return `${currency}${Math.round(n).toLocaleString("en-US")}`;
 }
@@ -91,7 +97,14 @@ export function analyze(rows: Row[], opts: { today?: string; currency?: string }
       detail: `You now pay about ${money(now, cur)} a unit, up from ${money(then, cur)}.`,
       stake: Math.abs(spend * (p / 100)),
       signal: { item, kind: "cost", band: b.band, mid: b.mid, period: "2 weeks" },
-      facts: { item, now: Math.round(now), before: Math.round(then), change_pct: p },
+      facts: {
+        item,
+        now: Math.round(now),
+        before: Math.round(then),
+        change_pct: p,
+        monthly_units: rs.filter((r) => end - t(r.date) < 28 * DAY).reduce((s, r) => s + r.qty, 0),
+        ...(supplierOf(rs.filter(recent)) ? { supplier: supplierOf(rs.filter(recent))! } : {}),
+      },
       series: { label: `${cap(item)} cost per unit, last 5 weeks`, values: weekly(rs, end, (r) => r.unitPrice), unit: "money" },
     });
   }

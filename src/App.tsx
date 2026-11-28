@@ -11,6 +11,7 @@ import { CURRENCIES, SAMPLES, type Shop } from "./shops";
 import { mySignals, shareSignal, watchSignals } from "./store";
 import { feed } from "./feed";
 import { impact, type Impact } from "./impact";
+import { fairCheck, fmtBand, type FairCheck } from "./price";
 import { ledger, LEDGER_EVENT, totals, type LedgerEntry } from "./ledger";
 import { Orb } from "./Orb";
 import { CityBars, Sparkline } from "./charts";
@@ -141,6 +142,10 @@ export function App() {
   const findings = useMemo(() => analyze(rows, { currency }), [rows, currency]);
   const signals = useMemo(() => [...sampleSignals(Date.now()), ...live], [live]);
   const discoveries = useMemo(() => discover(signals), [signals]);
+  const checks = useMemo(
+    () => (shop ? findings.map((f) => fairCheck(f, signals, shop.city, shop.country)).filter((x): x is FairCheck => x != null) : []),
+    [findings, signals, shop],
+  );
   const myItems = new Set(findings.map((f) => String(f.facts.item ?? "")));
   const relevant = discoveries.filter((d) => myItems.has(d.item));
   const liveShops = new Set(live.map((s) => `${s.city}|${s.at}`)).size;
@@ -267,9 +272,9 @@ export function App() {
                 onLedger={() => setShowLedger(true)}
               />
             )}
-            {tab === "records" && shop && <RecordsView shop={shop} rows={rows} findings={findings} sharedIds={sharedIds} status={status} onAdd={addRows} onShare={setShareFor} onToast={setToast} />}
-            {tab === "discover" && <DiscoverView discoveries={discoveries} relevant={relevant} signals={signals} home={shop?.country ?? "Nigeria"} liveCount={live.length} liveError={liveError} onOpen={setOpenD} />}
-            {tab === "today" && shop && <TodayView shop={shop} rows={rows} findings={findings} relevant={relevant} status={status} />}
+            {tab === "records" && shop && <RecordsView shop={shop} rows={rows} findings={findings} checks={checks} sharedIds={sharedIds} status={status} onAdd={addRows} onShare={setShareFor} onToast={setToast} />}
+            {tab === "discover" && <DiscoverView checks={checks} currency={shop?.currency ?? "₦"} discoveries={discoveries} relevant={relevant} signals={signals} home={shop?.country ?? "Nigeria"} liveCount={live.length} liveError={liveError} onOpen={setOpenD} />}
+            {tab === "today" && shop && <TodayView shop={shop} rows={rows} checks={checks} findings={findings} relevant={relevant} status={status} />}
             {(tab === "records" || tab === "today") && !shop && <NoShop onHome={() => setTab("home")} />}
           </div>
         </main>
@@ -470,7 +475,7 @@ function HomeView(p: {
 
 /* ---------------- My records ---------------- */
 
-function RecordsView(p: { shop: Shop; rows: Row[]; findings: Finding[]; sharedIds: string[]; status: DeviceStatus; onAdd: (r: Row[]) => void; onShare: (f: Finding) => void; onToast: (t: string) => void }) {
+function RecordsView(p: { shop: Shop; rows: Row[]; findings: Finding[]; checks: FairCheck[]; sharedIds: string[]; status: DeviceStatus; onAdd: (r: Row[]) => void; onShare: (f: Finding) => void; onToast: (t: string) => void }) {
   const csv = useRef<HTMLInputElement>(null);
   const photo = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
@@ -549,6 +554,10 @@ function RecordsView(p: { shop: Shop; rows: Row[]; findings: Finding[]; sharedId
               </div>
               <h3>{f.title}</h3>
               <p>{f.detail}</p>
+              {(() => {
+                const c = p.checks.find((x) => f.kind === "cost" && x.item === f.facts.item);
+                return c ? <FairLine c={c} currency={p.shop.currency} /> : null;
+              })()}
               {(f.series || f.signal) && (
               <div className="finding__foot">
                 {f.series ? <Sparkline values={f.series.values} unit={f.series.unit} currency={p.shop.currency} /> : <span />}
@@ -756,6 +765,8 @@ function ShareDialog({ finding: f, shop, onShare, onClose }: { finding: Finding;
 /* ---------------- Discoveries ---------------- */
 
 function DiscoverView({
+  checks,
+  currency,
   discoveries,
   relevant,
   signals,
@@ -767,6 +778,8 @@ function DiscoverView({
   discoveries: Discovery[];
   relevant: Discovery[];
   signals: StoredSignal[];
+  checks: FairCheck[];
+  currency: string;
   home: string;
   liveCount: number;
   liveError: boolean;
@@ -844,9 +857,18 @@ function DiscoverView({
                   <span className="near__name">
                     <b>{cap(p.item)}</b>
                     {cat === "all" && <small>{categoryLabel(categoryOf(p.item))}</small>}
+
                   </span>
                 </span>
                 <span className="near__cities" role="cell">
+                  {(() => {
+                    const c = checks.find((x) => x.item === p.item);
+                    return c ? (
+                      <span className={`cityband is-you ${c.verdict === "above" ? "is-over" : ""}`} title={c.verdict === "above" ? "Your price, and the fair price at the market's pace" : "Your price, and the estimate in 2 weeks"}>
+                        You {money(c.unitNow, currency)} <b>→ {c.verdict === "above" ? "fair " : ""}{money(c.next.lo, currency)}–{c.next.hi.toLocaleString("en-US")}</b>
+                      </span>
+                    ) : null;
+                  })()}
                   {p.cities.slice(0, area === "all" ? 6 : 4).map((c) => (
                     <span key={c.city} className={`cityband ${c.mid >= 10 ? "is-hot" : c.mid <= -5 ? "is-down" : ""}`}>
                       {c.city} <b>{c.mid > 0 ? "+" : ""}{Math.round(c.mid)}%</b>
@@ -991,6 +1013,32 @@ function JustShared({ signals, area, cat }: { signals: StoredSignal[]; area: str
   );
 }
 
+function FairLine({ c, currency }: { c: FairCheck; currency: string }) {
+  return (
+    <div className={`fair fair--${c.verdict.replace(" ", "-")}`}>
+      <span className="fair__k">Fair price check</span>
+      <span>
+        {c.verdict === "above" ? (
+          <>
+            <b>Above the market.</b> Shops in {c.market.where} see {fmtBand(c.market)}; you paid +{c.yours}%. About {money(c.extraPerUnit, currency)} a unit more.
+          </>
+        ) : c.verdict === "below" ? (
+          <>
+            <b>Better than the market.</b> Shops in {c.market.where} see {fmtBand(c.market)}.
+          </>
+        ) : (
+          <>
+            <b>In line with the market.</b> Shops in {c.market.where} see {fmtBand(c.market)} too.
+          </>
+        )}
+      </span>
+      <span className="fair__next">
+        {c.verdict === "above" ? "Fair price at the market's pace" : "Estimated in 2 weeks"}: {money(c.next.lo, currency)}–{money(c.next.hi, currency)} a unit
+      </span>
+    </div>
+  );
+}
+
 function AtStake({ i, currency }: { i: Impact; currency: string }) {
   return (
     <section className="stake">
@@ -1088,7 +1136,8 @@ function DiscoveryDialog({ d, mine, shop, rows, onClose, onToday }: { d: Discove
 
 /* ---------------- Today ---------------- */
 
-function TodayView({ shop, rows, findings, relevant, status }: { shop: Shop; rows: Row[]; findings: Finding[]; relevant: Discovery[]; status: DeviceStatus }) {
+function TodayView({ shop, rows, checks, findings, relevant, status }: { shop: Shop; rows: Row[]; checks: FairCheck[]; findings: Finding[]; relevant: Discovery[]; status: DeviceStatus }) {
+  const over = checks.filter((c) => c.verdict === "above");
   const stakes = relevant.map((d) => impact(rows, d, TODAY)).filter((x): x is Impact => x != null);
   const [moves, setMoves] = useState<Move[] | null>(null);
   const [by, setBy] = useState<"nano" | "rules">("rules");
@@ -1157,6 +1206,19 @@ function TodayView({ shop, rows, findings, relevant, status }: { shop: Shop; row
           </p>
         </div>
       )}
+      {over.map((c) => (
+        <div key={c.item} className="haggle">
+          <span className="haggle__k">Worth negotiating · fair price check</span>
+          <h3>
+            Ask {c.supplier ?? "your supplier"} about {c.item}
+          </h3>
+          <p>
+            Your price rose <b>{c.yours}%</b> in 2 weeks. Shops in {c.market.where} see <b>{fmtBand(c.market)}</b>. That's about{" "}
+            <b>{money(c.extraPerUnit, shop.currency)}</b> a unit, or <b>{money(c.extraMonth, shop.currency)} a month</b>, above the market.
+          </p>
+          <small>Compared with anonymous signals only. No shop shared a price.</small>
+        </div>
+      ))}
       {busy && !moves && <p className="muted">Gemini Nano is thinking on your device…</p>}
       <ol className="moves">
         {(moves ?? []).map((m, i) => (

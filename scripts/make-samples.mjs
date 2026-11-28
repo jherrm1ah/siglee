@@ -36,7 +36,7 @@ shop({
     { item: "tomato", qty: 2, price: 3700, rise: 0.22, every: [1, 4], supplier: "Alhaji Musa" },
     { item: "rice", qty: 1, price: 68000, rise: 0.02, every: [1], supplier: "Mile 12 Rice" },
     { item: "onion", qty: 1, price: 9000, rise: 0.0, every: [2], supplier: "Mama Kemi" },
-    { item: "flour", qty: 1, price: 52000, rise: 0.03, every: [3], supplier: "Bola Flour" },
+    { item: "flour", qty: 1, price: 52000, rise: 0.19, every: [3], supplier: "Bola Flour" },
   ],
   sells: [
     { item: "stew pack", qty: 26, price: 1500, cost: 1035, costRise: 0.19 },
