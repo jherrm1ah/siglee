@@ -16,3 +16,15 @@ test("the collective sees what no single shop can", () => {
   // Signals carry nothing personal.
   assert.deepEqual(Object.keys(sig[0]!).sort(), ["at", "band", "city", "country", "item", "kind", "mid", "period", "sample"]);
 });
+
+test("prices near you: one country's cities, per item", async () => {
+  const { localPrices, countriesWithSignals } = await import("../src/collective.ts");
+  const sig = sampleSignals();
+  const ng = localPrices(sig, "Nigeria");
+  console.log(ng.map((p) => `${p.item} ${p.band}: ${p.cities.map((c) => `${c.city} ${Math.round(c.mid)}%`).join(", ")}`).join("\n"));
+  assert.equal(ng[0]!.item, "tomato");
+  assert.equal(ng[0]!.cities[0]!.city, "Lagos");
+  assert.ok(ng.every((p) => p.cities.every((c) => ["Lagos", "Ibadan", "Kaduna"].includes(c.city))));
+  assert.ok(localPrices(sig, "Brazil").find((p) => p.item === "cooking oil")!.mid >= 10);
+  assert.ok(countriesWithSignals(sig).includes("Kenya"));
+});

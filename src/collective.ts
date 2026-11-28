@@ -145,3 +145,36 @@ export function discover(signals: StoredSignal[]): Discovery[] {
 const CONTINENT: Record<string, string> = { Nigeria: "Africa", Kenya: "Africa", Ghana: "Africa", Indonesia: "Asia", Bangladesh: "Asia", Brazil: "South America", Mexico: "North America" };
 const continentOf = (country: string) => CONTINENT[country] ?? country;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export interface LocalPrice {
+  item: string;
+  /** Typical change across the area. */
+  mid: number;
+  band: string;
+  cities: { city: string; mid: number; n: number }[];
+  signals: number;
+}
+
+/** Prices near you: cost signals in one country (or everywhere), per item and city. */
+export function localPrices(signals: StoredSignal[], country: string | "all"): LocalPrice[] {
+  const inArea = signals.filter((s) => s.kind === "cost" && (country === "all" || s.country === country));
+  const byItem = new Map<string, StoredSignal[]>();
+  for (const s of inArea) byItem.set(s.item, [...(byItem.get(s.item) ?? []), s]);
+  const out: LocalPrice[] = [];
+  for (const [item, ss] of byItem) {
+    const byCity = new Map<string, number[]>();
+    for (const s of ss) byCity.set(s.city, [...(byCity.get(s.city) ?? []), s.mid]);
+    const cities = [...byCity].filter(([, m]) => m.length >= 2).map(([city, m]) => ({ city, mid: median(m), n: m.length })).sort((a, b) => b.mid - a.mid);
+    if (!cities.length) continue;
+    const mid = median(ss.map((s) => s.mid));
+    out.push({ item, mid, band: band(mid).band, cities, signals: ss.length });
+  }
+  return out.sort((a, b) => b.mid - a.mid);
+}
+
+/** Countries that have signals, most signals first. */
+export function countriesWithSignals(signals: StoredSignal[]): string[] {
+  const n = new Map<string, number>();
+  for (const s of signals) if (s.country) n.set(s.country, (n.get(s.country) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+}

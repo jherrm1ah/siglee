@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { configured, deviceStatus, explainInCloud, movesOnDevice, prepareDevice, readReceiptOnDevice, reminderOnDevice, CLOUD_MODEL, type DeviceStatus, type Meaning, type Move } from "./ai";
 import { analyze, money, type Finding } from "./analyze";
-import { CITIES, discover, sampleSignals, SAMPLE_SHOPS, type Discovery, type StoredSignal } from "./collective";
+import { CITIES, countriesWithSignals, discover, localPrices, sampleSignals, SAMPLE_SHOPS, type Discovery, type StoredSignal } from "./collective";
 import { movesWithoutAI } from "./moves";
 import { parseCsv, type Row } from "./records";
 import { CURRENCIES, SAMPLES, type Shop } from "./shops";
@@ -28,6 +28,9 @@ import {
   IStore,
   ITrend,
   IUpload,
+  IGlobe,
+  IChevronDown,
+  IFlat,
 } from "./icons";
 
 type Tab = "home" | "records" | "discover" | "today";
@@ -243,7 +246,7 @@ export function App() {
               />
             )}
             {tab === "records" && shop && <RecordsView shop={shop} rows={rows} findings={findings} sharedIds={sharedIds} status={status} onAdd={addRows} onShare={setShareFor} onToast={setToast} />}
-            {tab === "discover" && <DiscoverView discoveries={discoveries} relevant={relevant} liveCount={live.length} liveError={liveError} onOpen={setOpenD} />}
+            {tab === "discover" && <DiscoverView discoveries={discoveries} relevant={relevant} signals={signals} home={shop?.country ?? "Nigeria"} liveCount={live.length} liveError={liveError} onOpen={setOpenD} />}
             {tab === "today" && shop && <TodayView shop={shop} findings={findings} relevant={relevant} status={status} />}
             {(tab === "records" || tab === "today") && !shop && <NoShop onHome={() => setTab("home")} />}
           </div>
@@ -617,9 +620,34 @@ function ShareDialog({ finding: f, shop, onShare, onClose }: { finding: Finding;
 
 /* ---------------- Discoveries ---------------- */
 
-function DiscoverView({ discoveries, relevant, liveCount, liveError, onOpen }: { discoveries: Discovery[]; relevant: Discovery[]; liveCount: number; liveError: boolean; onOpen: (d: Discovery) => void }) {
+function DiscoverView({
+  discoveries,
+  relevant,
+  signals,
+  home,
+  liveCount,
+  liveError,
+  onOpen,
+}: {
+  discoveries: Discovery[];
+  relevant: Discovery[];
+  signals: StoredSignal[];
+  home: string;
+  liveCount: number;
+  liveError: boolean;
+  onOpen: (d: Discovery) => void;
+}) {
   const rel = new Set(relevant.map((d) => d.id));
-  const [lead, ...rest] = discoveries;
+  const [area, setArea] = useState<string>(() => load("siglee.area.v1", home));
+  const pick = (a: string) => {
+    setArea(a);
+    save("siglee.area.v1", a);
+  };
+  const countries = useMemo(() => countriesWithSignals(signals), [signals]);
+  const prices = useMemo(() => localPrices(signals, area === "all" ? "all" : area), [signals, area]);
+  // Discoveries that touch the chosen country come first.
+  const ordered = area === "all" ? discoveries : [...discoveries.filter((d) => d.countries.includes(area)), ...discoveries.filter((d) => !d.countries.includes(area))];
+  const [lead, ...rest] = ordered;
   return (
     <div>
       <header className="pagehead">
@@ -628,8 +656,51 @@ function DiscoverView({ discoveries, relevant, liveCount, liveError, onOpen }: {
           <h1 className="title">What the network sees</h1>
           <p className="muted">Patterns no single shop could see, from anonymous signals only.</p>
         </div>
-        <span className="note">{liveCount ? `${liveCount} live signals + sample data` : "Sample data"}</span>
+        <label className="picker">
+          <IGlobe />
+          <select value={area} onChange={(e) => pick(e.target.value)} aria-label="Country">
+            <option value={home}>Near me ({home})</option>
+            {countries
+              .filter((c) => c !== home)
+              .map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            <option value="all">All countries</option>
+          </select>
+          <IChevronDown />
+        </label>
       </header>
+      <section className="near">
+        <div className="near__head">
+          <h2 className="h2">{area === "all" ? "Prices everywhere" : `Prices near you · ${area}`}</h2>
+          <span className="note">{liveCount ? `${liveCount} live signals + sample data` : "Sample data"} · last 2 weeks</span>
+        </div>
+        {prices.length === 0 ? (
+          <p className="muted">No price signals from {area} yet. Be the first shop to share one.</p>
+        ) : (
+          <div className="near__table" role="table" aria-label="Price changes by city">
+            {prices.map((p) => (
+              <div className="near__row" role="row" key={p.item}>
+                <span className="near__item" role="cell">
+                  <span className={`glyph glyph--${p.cities[0]!.mid >= 10 ? "warn" : "good"}`}>{p.cities[0]!.mid >= 10 ? <ITrend /> : <IFlat />}</span>
+                  <b>{cap(p.item)}</b>
+                </span>
+                <span className="near__cities" role="cell">
+                  {p.cities.slice(0, area === "all" ? 6 : 4).map((c) => (
+                    <span key={c.city} className={`cityband ${c.mid >= 10 ? "is-hot" : c.mid <= -5 ? "is-down" : ""}`}>
+                      {c.city} <b>{c.mid > 0 ? "+" : ""}{Math.round(c.mid)}%</b>
+                    </span>
+                  ))}
+                </span>
+                <span className="near__n" role="cell">{p.signals} signals</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+      <h2 className="h2 h2--section">{area === "all" ? "Collective discoveries" : `Discoveries · ${area} first`}</h2>
       {lead && (
         <button className="lead" onClick={() => onOpen(lead)}>
           <div className="lead__text">
