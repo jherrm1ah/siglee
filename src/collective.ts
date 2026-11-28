@@ -46,7 +46,7 @@ export function sampleSignals(now = Date.parse("2026-11-27T12:00:00Z")): StoredS
     out.push({ item, kind, band: b.band, mid: b.mid, period, city, country: countryOf(city), sample: true, at: now - Math.floor(rnd() * 10) * 86_400_000 });
   };
   const spread = (base: number, w = 6) => base + (rnd() * 2 - 1) * w;
-  const shopsIn = (city: string) => ({ Lagos: 34, Nairobi: 26, Jakarta: 30, Ibadan: 18, Kaduna: 16, Mombasa: 12, Accra: 14, Surabaya: 16, Dhaka: 18, "São Paulo": 16, "Mexico City": 14 })[city] ?? 10;
+  const shopsIn = (city: string) => ({ Lagos: 34, Nairobi: 26, Jakarta: 30, Ibadan: 18, Kaduna: 16, Mombasa: 12, Accra: 14, Surabaya: 16, Dhaka: 18, "São Paulo": 16, "Mexico City": 18 })[city] ?? 10;
   for (const { city } of CITIES) {
     const n = shopsIn(city);
     const rising = ["Lagos", "Nairobi", "Jakarta"].includes(city);
@@ -55,13 +55,19 @@ export function sampleSignals(now = Date.parse("2026-11-27T12:00:00Z")): StoredS
     for (let i = 0; i < Math.round(n * 0.3); i++) add("cooking oil", city, oil ? spread(13, 4) : spread(1, 4));
     for (let i = 0; i < Math.round(n * 0.3); i++) add("flour", city, spread(1, 4));
     for (let i = 0; i < Math.round(n * 0.25); i++) add("rice", city, spread(2, 3));
-    if (rnd() < 0.85) for (let i = 0; i < Math.round(n * 0.2); i++) add("bread", city, 0, "demand", "Friday");
+    if (rnd() < 0.85) for (let i = 0; i < Math.round(n * 0.35); i++) add("bread", city, 0, "demand", "Friday");
   }
   return out;
 }
 
 /** How many distinct shops the sample world stands for (each contributes several signals). */
 export const SAMPLE_SHOPS = 214;
+
+/**
+ * Privacy floor: a city only counts once at least this many signals (shops)
+ * agree, so no single shop's signal can ever be picked out, even in a small town.
+ */
+export const MIN_CROWD = 5;
 
 export interface Discovery {
   id: string;
@@ -96,7 +102,7 @@ export function discover(signals: StoredSignal[]): Discovery[] {
     const byCity = new Map<string, StoredSignal[]>();
     for (const s of ss) byCity.set(s.city, [...(byCity.get(s.city) ?? []), s]);
     if (kind === "cost") {
-      const strong = [...byCity].filter(([, xs]) => xs.length >= 3 && median(xs.map((x) => x.mid)) >= 10);
+      const strong = [...byCity].filter(([, xs]) => xs.length >= MIN_CROWD && median(xs.map((x) => x.mid)) >= 10);
       if (strong.length < 2) continue;
       const mids = strong.flatMap(([, xs]) => xs.map((x) => x.mid));
       const agree = strong.flatMap(([, xs]) => xs).filter((x) => x.mid >= 10).length / strong.flatMap(([, xs]) => xs).length;
@@ -115,13 +121,13 @@ export function discover(signals: StoredSignal[]): Discovery[] {
         agreement: agree >= 0.75 ? "High" : "Medium",
         live: strong.flatMap(([, xs]) => xs).filter((x) => !x.sample).length,
         byCity: [...byCity]
-          .filter(([, xs]) => xs.length >= 3)
+          .filter(([, xs]) => xs.length >= MIN_CROWD)
           .map(([city, xs]) => ({ city, mid: median(xs.map((x) => x.mid)), n: xs.length }))
           .sort((a, b) => b.mid - a.mid)
           .slice(0, 8),
       });
     } else {
-      const cities = [...byCity].filter(([, xs]) => xs.length >= 2).map(([c]) => c);
+      const cities = [...byCity].filter(([, xs]) => xs.length >= MIN_CROWD).map(([c]) => c);
       if (cities.length < 3) continue;
       const period = ss[0]?.period ?? "";
       out.push({
@@ -131,11 +137,11 @@ export function discover(signals: StoredSignal[]): Discovery[] {
         title: `${cap(item)} selling out on ${period}s in ${cities.length} cities`,
         cities,
         countries: [...new Set(cities.map((c) => countryOf(c) || c))],
-        signals: ss.length,
+        signals: ss.filter((x) => cities.includes(x.city)).length,
         band: "sells out",
         agreement: cities.length >= 6 ? "High" : "Medium",
         live: ss.filter((x) => !x.sample).length,
-        byCity: [...byCity].map(([city, xs]) => ({ city, mid: xs.length, n: xs.length })).sort((a, b) => b.n - a.n).slice(0, 8),
+        byCity: [...byCity].filter(([, xs]) => xs.length >= MIN_CROWD).map(([city, xs]) => ({ city, mid: xs.length, n: xs.length })).sort((a, b) => b.n - a.n).slice(0, 8),
       });
     }
   }
@@ -153,6 +159,8 @@ export interface LocalPrice {
   band: string;
   cities: { city: string; mid: number; n: number }[];
   signals: number;
+  /** Cities with signals, but too few shops yet to show (privacy floor). */
+  hidden: number;
 }
 
 /** Prices near you: cost signals in one country (or everywhere), per item and city. */
@@ -164,10 +172,12 @@ export function localPrices(signals: StoredSignal[], country: string | "all"): L
   for (const [item, ss] of byItem) {
     const byCity = new Map<string, number[]>();
     for (const s of ss) byCity.set(s.city, [...(byCity.get(s.city) ?? []), s.mid]);
-    const cities = [...byCity].filter(([, m]) => m.length >= 2).map(([city, m]) => ({ city, mid: median(m), n: m.length })).sort((a, b) => b.mid - a.mid);
+    const cities = [...byCity].filter(([, m]) => m.length >= MIN_CROWD).map(([city, m]) => ({ city, mid: median(m), n: m.length })).sort((a, b) => b.mid - a.mid);
+    const hidden = [...byCity].filter(([, m]) => m.length < MIN_CROWD).length;
     if (!cities.length) continue;
-    const mid = median(ss.map((s) => s.mid));
-    out.push({ item, mid, band: band(mid).band, cities, signals: ss.length });
+    const shown = ss.filter((x) => cities.some((c) => c.city === x.city));
+    const mid = median(shown.map((s) => s.mid));
+    out.push({ item, mid, band: band(mid).band, cities, signals: shown.length, hidden });
   }
   return out.sort((a, b) => b.mid - a.mid);
 }

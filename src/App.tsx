@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { configured, deviceStatus, explainInCloud, movesOnDevice, prepareDevice, readReceiptOnDevice, reminderOnDevice, CLOUD_MODEL, type DeviceStatus, type Meaning, type Move } from "./ai";
 import { analyze, money, type Finding } from "./analyze";
-import { CITIES, countriesWithSignals, discover, localPrices, sampleSignals, SAMPLE_SHOPS, type Discovery, type StoredSignal } from "./collective";
+import { CITIES, countriesWithSignals, discover, localPrices, MIN_CROWD, sampleSignals, SAMPLE_SHOPS, type Discovery, type StoredSignal } from "./collective";
 import { movesWithoutAI } from "./moves";
 import { parseCsv, type Row } from "./records";
 import { CURRENCIES, SAMPLES, type Shop } from "./shops";
@@ -170,6 +170,11 @@ export function App() {
   const doShare = async (f: Finding) => {
     if (!f.signal || !shop) return;
     const where = await shareSignal({ ...f.signal, city: shop.city, country: shop.country });
+    if (where === "limited") {
+      setShareFor(null);
+      setToast(`You already shared a ${f.signal.item} signal this week. One per item per week keeps the network fair.`);
+      return;
+    }
     const ids = [...sharedIds, f.id];
     setSharedIds(ids);
     save(KEY_SHARED, ids);
@@ -693,6 +698,11 @@ function DiscoverView({
                       {c.city} <b>{c.mid > 0 ? "+" : ""}{Math.round(c.mid)}%</b>
                     </span>
                   ))}
+                  {p.hidden > 0 && (
+                    <span className="cityband is-wait" title={`Cities appear once at least ${MIN_CROWD} shops share, so no single shop can be picked out.`}>
+                      +{p.hidden} waiting for {MIN_CROWD} shops
+                    </span>
+                  )}
                 </span>
                 <span className="near__n" role="cell">{p.signals} signals</span>
               </div>
@@ -733,7 +743,7 @@ function DiscoverView({
         ))}
       </div>
       <p className="fine">
-        The starting network is simulated sample data, so you can see the collective working. Every signal shared from the app is added live.
+        A city only counts once at least {MIN_CROWD} shops share, so no single shop can be picked out. The starting network is simulated sample data; every signal shared from the app is added live.
         {liveError ? " Live signals couldn't be loaded right now." : ""}
       </p>
     </div>

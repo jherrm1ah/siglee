@@ -8,6 +8,8 @@ import { addDoc, collection, getDocs, getFirestore, limit, orderBy, query, serve
 import { firebaseApp } from "./ai";
 import type { StoredSignal } from "./collective";
 import type { Signal } from "./analyze";
+import { sharedRecently, type MySignal } from "./limits";
+export { sharedRecently, SHARE_EVERY_DAYS, type MySignal } from "./limits";
 
 const MINE = "siglee.my-signals.v1";
 
@@ -34,7 +36,6 @@ const writeLocal = (k: string, v: unknown) => {
 
 const within = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
 
-export type MySignal = Signal & { country: string; at: number; sent: boolean };
 
 /** Signals this device has shared (kept here so the owner can see exactly what left). */
 export function mySignals(): MySignal[] {
@@ -42,7 +43,8 @@ export function mySignals(): MySignal[] {
 }
 
 /** Shares one anonymous signal: only these seven fields ever leave the device. */
-export async function shareSignal(s: Signal & { country: string }): Promise<"sent" | "queued"> {
+export async function shareSignal(s: Signal & { country: string }): Promise<"sent" | "queued" | "limited"> {
+  if (sharedRecently(mySignals(), s.item)) return "limited";
   const entry = { item: s.item, kind: s.kind, band: s.band, mid: s.mid, period: s.period, city: s.city, country: s.country };
   const d = db();
   let ok = false;
