@@ -8,7 +8,8 @@ import { photoOf } from "./products";
 import { movesWithoutAI } from "./moves";
 import { parseCsv, type Row } from "./records";
 import { CURRENCIES, SAMPLES, type Shop } from "./shops";
-import { liveSignals, shareSignal } from "./store";
+import { liveSignals, mySignals, shareSignal } from "./store";
+import { feed } from "./feed";
 import { Orb } from "./Orb";
 import { CityBars, Sparkline } from "./charts";
 import {
@@ -136,7 +137,7 @@ export function App() {
 
   const currency = shop?.currency ?? "₦";
   const findings = useMemo(() => analyze(rows, { currency }), [rows, currency]);
-  const signals = useMemo(() => [...sampleSignals(), ...live], [live]);
+  const signals = useMemo(() => [...sampleSignals(Date.now()), ...live], [live]);
   const discoveries = useMemo(() => discover(signals), [signals]);
   const myItems = new Set(findings.map((f) => String(f.facts.item ?? "")));
   const relevant = discoveries.filter((d) => myItems.has(d.item));
@@ -856,6 +857,7 @@ function DiscoverView({
           </div>
         )}
       </section>
+      <JustShared signals={signals} area={area} cat={cat} />
       <h2 className="h2 h2--section">
         {area === "all" ? "Collective discoveries" : `Discoveries · ${area} first`}
         {cat !== "all" ? ` · ${categoryLabel(cat)}` : ""}
@@ -898,6 +900,36 @@ function DiscoverView({
         {liveError ? " Live signals couldn't be loaded right now." : ""}
       </p>
     </div>
+  );
+}
+
+function JustShared({ signals, area, cat }: { signals: StoredSignal[]; area: string; cat: CategoryId | "all" }) {
+  const now = Date.now();
+  const mine = mySignals().map((m) => ({ ...m, sample: false }));
+  let items = feed(signals, { now, mine, country: area, category: cat });
+  if (items.length < 3 && area !== "all") items = feed(signals, { now, mine, country: "all", category: cat });
+  if (!items.length) return null;
+  return (
+    <section className="feed" aria-label="Just shared">
+      <div className="feed__head">
+        <h2 className="h2">
+          <span className="live" aria-hidden="true" /> Just shared
+        </h2>
+        <span className="note">No names. No amounts. Only rounded signals.</span>
+      </div>
+      <ul className="feed__list">
+        {items.map((x, i) => (
+          <li key={x.key} className={`feed__row ${x.mine ? "is-mine" : ""}`} style={{ animationDelay: `${i * 70}ms` }}>
+            {photoOf(x.item) ? <Photo item={x.item} /> : <span className="glyph glyph--info"><IStore /></span>}
+            <span className="grow">
+              <small>{x.who}</small>
+              <b>{x.what}</b>
+            </span>
+            <span className="feed__when">{x.when}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
