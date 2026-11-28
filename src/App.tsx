@@ -4,6 +4,7 @@ import { analyze, money, type Finding } from "./analyze";
 import { CITIES, countriesWithSignals, discover, localPrices, MIN_CROWD, sampleSignals, SAMPLE_SHOPS, type Discovery, type StoredSignal } from "./collective";
 import { answerWithoutAI, facts as recordFacts, QUESTIONS, summary as recordSummary } from "./ask";
 import { CATEGORIES, categoryLabel, categoryOf, type CategoryId } from "./catalog";
+import { photoOf } from "./products";
 import { movesWithoutAI } from "./moves";
 import { parseCsv, type Row } from "./records";
 import { CURRENCIES, SAMPLES, type Shop } from "./shops";
@@ -61,6 +62,12 @@ const save = (k: string, v: unknown) => {
 
 const TODAY = "2026-11-27";
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** A product photo, if Siglee has one for this item. */
+function Photo({ item, className = "" }: { item: string; className?: string }) {
+  const src = photoOf(item);
+  return src ? <img className={`photo ${className}`} src={src} alt={cap(item)} loading="lazy" decoding="async" /> : null;
+}
 
 const KIND: Record<Finding["kind"], { icon: ReactNode; tone: string; label: string }> = {
   cost: { icon: <ITrend />, tone: "warn", label: "Cost" },
@@ -530,6 +537,7 @@ function RecordsView(p: { shop: Shop; rows: Row[]; findings: Finding[]; sharedId
               <div className="finding__top">
                 <span className={`glyph glyph--${KIND[f.kind].tone}`}>{KIND[f.kind].icon}</span>
                 <span className="finding__k">{KIND[f.kind].label}</span>
+                <Photo item={String(f.facts.item ?? "")} className="photo--end" />
               </div>
               <h3>{f.title}</h3>
               <p>{f.detail}</p>
@@ -824,7 +832,7 @@ function DiscoverView({
             {prices.map((p) => (
               <div className="near__row" role="row" key={p.item}>
                 <span className="near__item" role="cell">
-                  <span className={`glyph glyph--${p.cities[0]!.mid >= 10 ? "warn" : "good"}`}>{p.cities[0]!.mid >= 10 ? <ITrend /> : <IFlat />}</span>
+                  {photoOf(p.item) ? <Photo item={p.item} /> : <span className={`glyph glyph--${p.cities[0]!.mid >= 10 ? "warn" : "good"}`}>{p.cities[0]!.mid >= 10 ? <ITrend /> : <IFlat />}</span>}
                   <span className="near__name">
                     <b>{cap(p.item)}</b>
                     {cat === "all" && <small>{categoryLabel(categoryOf(p.item))}</small>}
@@ -856,6 +864,7 @@ function DiscoverView({
       {lead && (
         <button className="lead" onClick={() => onOpen(lead)}>
           <div className="lead__text">
+            <Photo item={lead.item} className="photo--lead" />
             <span className="tile__k">Collective discovery{rel.has(lead.id) ? " · affects your shop" : ""}</span>
             <h2>{lead.title}</h2>
             <p>
@@ -871,7 +880,7 @@ function DiscoverView({
       <div className="dlist">
         {rest.map((d) => (
           <button key={d.id} className="ditem" onClick={() => onOpen(d)}>
-            <span className={`glyph glyph--${d.kind === "cost" ? "warn" : "good"}`}>{d.kind === "cost" ? <ITrend /> : <IBox />}</span>
+            {photoOf(d.item) ? <Photo item={d.item} /> : <span className={`glyph glyph--${d.kind === "cost" ? "warn" : "good"}`}>{d.kind === "cost" ? <ITrend /> : <IBox />}</span>}
             <span className="grow">
               <b>{d.title}</b>
               <small>

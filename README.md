@@ -87,7 +87,7 @@ Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 Everything here was written for this hackathon. The Firebase setup code (App Check with reCAPTCHA, the Gemini Nano status
 check) follows the same pattern as our other entry, ROOK for Chrome, by the same team. The visual direction was inspired
 by our own design explorations. Open-source libraries: React, Vite, TypeScript and the Firebase JS SDK. The code was
-written with the help of AI coding assistants, as the rules allow.
+written with the help of AI coding assistants, as the rules allow. The product photos in `public/products/` were made by our team with AI image tools and show no brands.
 
 ## About the keys in this repository
 
