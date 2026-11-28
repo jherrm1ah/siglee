@@ -10,6 +10,7 @@ import { parseCsv, type Row } from "./records";
 import { CURRENCIES, SAMPLES, type Shop } from "./shops";
 import { liveSignals, mySignals, shareSignal } from "./store";
 import { feed } from "./feed";
+import { impact, type Impact } from "./impact";
 import { Orb } from "./Orb";
 import { CityBars, Sparkline } from "./charts";
 import {
@@ -264,7 +265,7 @@ export function App() {
             )}
             {tab === "records" && shop && <RecordsView shop={shop} rows={rows} findings={findings} sharedIds={sharedIds} status={status} onAdd={addRows} onShare={setShareFor} onToast={setToast} />}
             {tab === "discover" && <DiscoverView discoveries={discoveries} relevant={relevant} signals={signals} home={shop?.country ?? "Nigeria"} liveCount={live.length} liveError={liveError} onOpen={setOpenD} />}
-            {tab === "today" && shop && <TodayView shop={shop} findings={findings} relevant={relevant} status={status} />}
+            {tab === "today" && shop && <TodayView shop={shop} rows={rows} findings={findings} relevant={relevant} status={status} />}
             {(tab === "records" || tab === "today") && !shop && <NoShop onHome={() => setTab("home")} />}
           </div>
         </main>
@@ -279,7 +280,7 @@ export function App() {
       </div>
 
       {shareFor && shop && <ShareDialog finding={shareFor} shop={shop} onShare={() => void doShare(shareFor)} onClose={() => setShareFor(null)} />}
-      {openD && <DiscoveryDialog d={openD} mine={myItems.has(openD.item)} onClose={() => setOpenD(null)} onToday={() => (setOpenD(null), setTab(shop ? "today" : "home"))} />}
+      {openD && <DiscoveryDialog d={openD} mine={myItems.has(openD.item)} shop={shop} rows={rows} onClose={() => setOpenD(null)} onToday={() => (setOpenD(null), setTab(shop ? "today" : "home"))} />}
       {setup && (
         <SetupDialog
           onClose={() => setSetup(false)}
@@ -933,7 +934,34 @@ function JustShared({ signals, area, cat }: { signals: StoredSignal[]; area: str
   );
 }
 
-function DiscoveryDialog({ d, mine, onClose, onToday }: { d: Discovery; mine: boolean; onClose: () => void; onToday: () => void }) {
+function AtStake({ i, currency }: { i: Impact; currency: string }) {
+  return (
+    <section className="stake">
+      <p className="stake__k">
+        <IDevice s={14} /> For your shop · worked out on this device from your records
+      </p>
+      <div className="stake__nums">
+        <div>
+          <b>{money(i.extraMonth, currency)}</b>
+          <small>more next month if this continues</small>
+        </div>
+        <div>
+          <b className="is-good">{money(i.ahead.saves, currency)}</b>
+          <small>
+            saved by buying {i.ahead.weeks === 1 ? "one week" : `${i.ahead.weeks} weeks`} ahead ({i.ahead.units} units now)
+          </small>
+        </div>
+      </div>
+      <p className="stake__why">
+        You buy about {i.monthlyUnits} units of {i.item} a month at {money(i.unitNow, currency)}. The network sees it rising about {i.rise}% in {i.rise >= 10 ? "several cities" : "places"}.
+        {i.perishable ? ` ${cap(i.item)} spoils, so only one week ahead, or agree a fixed price with your supplier.` : ""}
+      </p>
+    </section>
+  );
+}
+
+function DiscoveryDialog({ d, mine, shop, rows, onClose, onToday }: { d: Discovery; mine: boolean; shop: Shop | null; rows: Row[]; onClose: () => void; onToday: () => void }) {
+  const mineImpact = shop ? impact(rows, d, TODAY) : null;
   const [meaning, setMeaning] = useState<Meaning | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
@@ -975,6 +1003,7 @@ function DiscoveryDialog({ d, mine, onClose, onToday }: { d: Discovery; mine: bo
         </div>
       </div>
       <CityBars rows={d.byCity} kind={d.kind} />
+      {mineImpact && shop && <AtStake i={mineImpact} currency={shop.currency} />}
       <h3 className="h3">What this means</h3>
       <p className="body">{meaning?.text ?? (busy ? "Gemini is reading the signals…" : fallback)}</p>
       <p className="by">
@@ -1002,7 +1031,8 @@ function DiscoveryDialog({ d, mine, onClose, onToday }: { d: Discovery; mine: bo
 
 /* ---------------- Today ---------------- */
 
-function TodayView({ shop, findings, relevant, status }: { shop: Shop; findings: Finding[]; relevant: Discovery[]; status: DeviceStatus }) {
+function TodayView({ shop, rows, findings, relevant, status }: { shop: Shop; rows: Row[]; findings: Finding[]; relevant: Discovery[]; status: DeviceStatus }) {
+  const stakes = relevant.map((d) => impact(rows, d, TODAY)).filter((x): x is Impact => x != null);
   const [moves, setMoves] = useState<Move[] | null>(null);
   const [by, setBy] = useState<"nano" | "rules">("rules");
   const [busy, setBusy] = useState(false);
@@ -1055,6 +1085,21 @@ function TodayView({ shop, findings, relevant, status }: { shop: Shop; findings:
           <p className="muted">From your records and the network. You decide.</p>
         </div>
       </header>
+      {stakes.length > 0 && (
+        <div className="stakebar">
+          <div>
+            <small>At stake this month</small>
+            <b>{money(stakes.reduce((a, x) => a + x.extraMonth, 0), shop.currency)}</b>
+          </div>
+          <div>
+            <small>You can save by acting this week</small>
+            <b className="is-good">{money(stakes.reduce((a, x) => a + x.ahead.saves, 0), shop.currency)}</b>
+          </div>
+          <p>
+            From {stakes.map((x) => x.item).join(" and ")} rising across the network, priced with your own records. Worked out on this device.
+          </p>
+        </div>
+      )}
       {busy && !moves && <p className="muted">Gemini Nano is thinking on your device…</p>}
       <ol className="moves">
         {(moves ?? []).map((m, i) => (
@@ -1063,7 +1108,13 @@ function TodayView({ shop, findings, relevant, status }: { shop: Shop; findings:
             <div className="grow">
               <span className={`move__src ${m.source === "collective" ? "is-net" : "is-own"}`}>{m.source === "collective" ? "From the network" : "From your records"}</span>
               <b>{m.title}</b>
-              <p>{m.why}</p>
+              <p>
+                {m.why}
+                {(() => {
+                  const st = stakes.find((x) => m.title.toLowerCase().includes(`buy extra ${x.item}`) || m.title.toLowerCase().includes(`buy ${x.item}`));
+                  return st ? <span className="move__save"> Saves about {money(st.ahead.saves, shop.currency)}.</span> : null;
+                })()}
+              </p>
               <div className="move__actions">
                 <button className="textbtn" onClick={() => setDone((d) => (d.includes(m.title) ? d.filter((x) => x !== m.title) : [...d, m.title]))}>
                   <ICheck s={14} /> {done.includes(m.title) ? "Done" : "Mark done"}

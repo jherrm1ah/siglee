@@ -368,3 +368,17 @@ s { color: var(--faint); }
 .feed__row.is-mine small { color: var(--good); font-weight: 600; }
 .feed__when { font-size: 12.5px; color: var(--faint); flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) { .live, .feed__row { animation: none; } }
+
+/* Money at stake */
+.stake { margin: 18px 0 6px; padding: 16px 18px; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line2); }
+.stake__k { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--info); }
+.stake__nums { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 8px; }
+.stake__nums b, .stakebar b { display: block; font-family: var(--serif); font-size: 30px; line-height: 1.05; font-weight: 400; color: var(--warn); }
+.stake__nums b.is-good, .stakebar b.is-good { color: var(--good); }
+.stake__nums small, .stakebar small { font-size: 12.5px; color: var(--muted); }
+.stake__why { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+.stakebar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; margin-bottom: 18px; padding: 20px 22px; border-radius: 20px; background: var(--raised); box-shadow: var(--shadow); }
+.stakebar small { display: block; margin-bottom: 4px; }
+.stakebar b { font-size: 34px; }
+.stakebar p { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.move__save { color: var(--good); font-weight: 600; }
