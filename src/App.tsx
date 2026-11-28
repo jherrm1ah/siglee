@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { configured, deviceStatus, explainInCloud, movesOnDevice, prepareDevice, readReceiptOnDevice, reminderOnDevice, CLOUD_MODEL, type DeviceStatus, type Meaning, type Move } from "./ai";
+import { askOnDevice, configured, deviceStatus, explainInCloud, movesOnDevice, prepareDevice, readReceiptOnDevice, reminderOnDevice, CLOUD_MODEL, type DeviceStatus, type Meaning, type Move } from "./ai";
 import { analyze, money, type Finding } from "./analyze";
 import { CITIES, countriesWithSignals, discover, localPrices, MIN_CROWD, sampleSignals, SAMPLE_SHOPS, type Discovery, type StoredSignal } from "./collective";
+import { answerWithoutAI, facts as recordFacts, QUESTIONS, summary as recordSummary } from "./ask";
 import { movesWithoutAI } from "./moves";
 import { parseCsv, type Row } from "./records";
 import { CURRENCIES, SAMPLES, type Shop } from "./shops";
@@ -36,6 +37,7 @@ import {
 type Tab = "home" | "records" | "discover" | "today";
 
 const KEY_SHOP = "siglee.shop.v1";
+const KEY_WELCOME = "siglee.welcome.v1";
 const KEY_ROWS = "siglee.rows.v1";
 const KEY_SHARED = "siglee.shared-findings.v1";
 
@@ -88,6 +90,7 @@ export function App() {
   const [shareFor, setShareFor] = useState<Finding | null>(null);
   const [openD, setOpenD] = useState<Discovery | null>(null);
   const [setup, setSetup] = useState(false);
+  const [welcome, setWelcome] = useState(() => !load(KEY_WELCOME, false));
   const [toast, setToast] = useState<string | null>(null);
   const main = useRef<HTMLElement>(null);
 
@@ -278,6 +281,14 @@ export function App() {
             save(KEY_ROWS, []);
             setSetup(false);
             setTab("records");
+          }}
+        />
+      )}
+      {welcome && (
+        <Welcome
+          onDone={() => {
+            setWelcome(false);
+            save(KEY_WELCOME, true);
           }}
         />
       )}
@@ -540,7 +551,68 @@ function RecordsView(p: { shop: Shop; rows: Row[]; findings: Finding[]; sharedId
           ))}
         </div>
       )}
+      {p.rows.length > 0 && <AskRecords rows={p.rows} currency={p.shop.currency} status={p.status} />}
     </div>
+  );
+}
+
+function AskRecords({ rows, currency, status }: { rows: Row[]; currency: string; status: DeviceStatus }) {
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [a, setA] = useState<{ q: string; text: string; by: "nano" | "rules" } | null>(null);
+  const f = useMemo(() => recordFacts(rows), [rows]);
+  const ask = async (question: string) => {
+    const text = question.trim();
+    if (!text || busy) return;
+    setQ(text);
+    setBusy(true);
+    try {
+      const nano = status === "available" ? await askOnDevice(text, recordSummary(f, currency)).catch(() => "") : "";
+      setA(nano ? { q: text, text: nano, by: "nano" } : { q: text, text: answerWithoutAI(text, f, currency), by: "rules" });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="ask" aria-label="Ask your records">
+      <div className="ask__head">
+        <span className="glyph glyph--info">
+          <IDevice />
+        </span>
+        <div>
+          <h2 className="h2">Ask your records</h2>
+          <p className="muted">Answered on this device. Your question and your records never leave it.</p>
+        </div>
+      </div>
+      <form
+        className="ask__form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void ask(q);
+        }}
+      >
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Who still owes me money?" aria-label="Your question" />
+        <button className="btn btn--sm" disabled={busy || !q.trim()}>
+          {busy ? "Thinking…" : "Ask"}
+        </button>
+      </form>
+      <div className="ask__chips">
+        {QUESTIONS.map((x) => (
+          <button key={x} className="chip" onClick={() => void ask(x)} disabled={busy}>
+            {x}
+          </button>
+        ))}
+      </div>
+      {a && (
+        <div className="ask__answer" aria-live="polite">
+          <p className="ask__q">{a.q}</p>
+          <p>{a.text}</p>
+          <small className="ask__by">
+            <IDevice s={13} /> {a.by === "nano" ? "Gemini Nano, on this device" : "Worked out on this device"}
+          </small>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -561,6 +633,47 @@ function Dialog({ label, onClose, children, wide = false }: { label: string; onC
         {children}
       </div>
     </div>
+  );
+}
+
+const STEPS: { icon: ReactNode; k: string; title: string; body: string }[] = [
+  { icon: <IDevice />, k: "1 · On your device", title: "Your records stay with you.", body: "Gemini Nano, running on this device, studies your sales and costs and finds what matters: rising costs, unpaid debts, items that sell out. Nothing is uploaded." },
+  { icon: <IShield />, k: "2 · Share a signal", title: "Share signals, never secrets.", body: "When a finding could help other shops, you can share a tiny signal: the item, a rounded band like +20–25%, and your city. No names, no amounts, no customers. Only with a tap." },
+  { icon: <ICloud />, k: "3 · See ahead together", title: "The network sees what no shop can alone.", body: `Gemini in the cloud explains changes seen across many cities, from statistics only. A city only shows once at least ${MIN_CROWD} shops have shared, so no one can be singled out.` },
+];
+
+function Welcome({ onDone }: { onDone: () => void }) {
+  const [i, setI] = useState(0);
+  const s = STEPS[i]!;
+  const last = i === STEPS.length - 1;
+  return (
+    <Dialog label="Welcome to Siglee" onClose={onDone}>
+      <div className="welcome">
+        <span className="welcome__icon">{s.icon}</span>
+        <p className="eyebrow">{s.k}</p>
+        <h2 className="title">{s.title}</h2>
+        <p className="muted">{s.body}</p>
+        <div className="welcome__dots" aria-hidden="true">
+          {STEPS.map((_, j) => (
+            <span key={j} className={j === i ? "is-on" : ""} />
+          ))}
+        </div>
+        <div className="welcome__actions">
+          {i > 0 ? (
+            <button className="btn btn--ghost btn--sm" onClick={() => setI(i - 1)}>
+              Back
+            </button>
+          ) : (
+            <button className="btn btn--ghost btn--sm" onClick={onDone}>
+              Skip
+            </button>
+          )}
+          <button className="btn btn--sm" onClick={() => (last ? onDone() : setI(i + 1))}>
+            {last ? "Get started" : "Next"}
+          </button>
+        </div>
+      </div>
+    </Dialog>
   );
 }
 

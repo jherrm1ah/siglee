@@ -138,6 +138,16 @@ export async function reminderOnDevice(party: string, amount: string, days: numb
   return res.response.text().trim();
 }
 
+/** Answers a question about the shop's own records, on the device only. */
+export async function askOnDevice(question: string, summary: string): Promise<string> {
+  const m = device();
+  if (!m) return "";
+  const res = await m.generateContent(
+    `Here is a summary of a small shop's own records:\n${summary}\n\nThe owner asks: "${question}"\nAnswer in at most 3 short, plain sentences, using only the summary. If the summary can't answer it, say so and suggest what to record.`,
+  );
+  return res.response.text().trim();
+}
+
 /* ---------------- On the device: reading a receipt photo ---------------- */
 
 export interface ReadRow {
