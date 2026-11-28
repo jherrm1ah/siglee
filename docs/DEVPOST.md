@@ -69,14 +69,14 @@ sharing safely is what lets small businesses see what only big companies could s
 
 ## What's next for Siglee
 - Real shops and markets: starting with traders' associations, and more goods and cities.
-- Signals with minimum crowd sizes (a discovery only appears when enough shops agree).
+- Offline-first sharing: signals queued on a phone in a market, sent when a connection returns.
 - An optional encrypted sync between an owner's phone and laptop.
 
 ## Built with
 firebase, firebase-ai-logic, gemini-nano, gemini, chrome-built-in-ai, firebase-app-check, cloud-firestore, recaptcha, react, typescript, vite
 
 ## Links
-- Try it: (Vercel link, to add)
+- Try it: PASTE THE SIGLEE VERCEL LINK HERE (no account, no payment)
 - Code: https://github.com/jherrm1ah/siglee
 
 ## Note for judges
