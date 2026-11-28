@@ -20,13 +20,13 @@ export function Orb({ dots = 24, hot = 2, size = 300, pulse = false }: { dots?: 
       <defs>
         <radialGradient id="orbg" cx=".35" cy=".3">
           <stop offset="0" stopColor="#fff" />
-          <stop offset=".7" stopColor="#ece6ef" />
-          <stop offset="1" stopColor="#d9d0db" />
+          <stop offset=".7" stopColor="#dff4ee" />
+          <stop offset="1" stopColor="#bfe4f2" />
         </radialGradient>
       </defs>
       <circle className="orb__core" cx="150" cy="95" r="40" fill="url(#orbg)" />
       <path d="M138 104 C138 86 154 80 164 82 C164 96 152 108 138 104Z" fill="#1c1c22" />
-      <path d="M138 104 L156 88" stroke="#ece6ef" strokeWidth="2" />
+      <path d="M138 104 L156 88" stroke="#dff4ee" strokeWidth="2" />
     </svg>
   );
 }
