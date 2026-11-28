@@ -82,6 +82,13 @@ export function sampleSignals(now = Date.parse("2026-11-27T12:00:00Z")): StoredS
   story("kerosene", 0.6, energy, [], 0);
   story("fertilizer", 0.9, farm, ["Kaduna", "Nairobi", "Dhaka", "São Paulo"], 16);
   story("seeds", 0.6, farm, [], 0);
+  // More market staples, from the same food sellers.
+  const food = (n: number) => Math.round(n * 0.5);
+  story("crayfish", 0.7, food, ["Lagos", "Ibadan", "Accra"], 14);
+  story("plantain", 0.6, food, [], 0);
+  story("potato", 0.5, food, [], 0);
+  story("fish", 0.6, food, [], 0);
+  story("beef", 0.5, food, [], 0);
   return out;
 }
 
