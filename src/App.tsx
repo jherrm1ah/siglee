@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { askOnDevice, configured, deviceStatus, explainInCloud, movesOnDevice, prepareDevice, readReceiptOnDevice, reminderOnDevice, CLOUD_MODEL, type DeviceStatus, type Meaning, type Move } from "./ai";
 import { analyze, money, type Finding } from "./analyze";
 import { CITIES, countriesWithSignals, discover, localPrices, MIN_CROWD, sampleSignals, SAMPLE_SHOPS, type Discovery, type StoredSignal } from "./collective";
@@ -36,6 +36,7 @@ import {
   ITrend,
   IUpload,
   IGlobe,
+  IMail,
   IChevronDown,
   IFlat,
 } from "./icons";
@@ -44,6 +45,7 @@ type Tab = "home" | "records" | "discover" | "today";
 
 const KEY_SHOP = "siglee.shop.v1";
 const KEY_WELCOME = "siglee.welcome.v1";
+const KEY_SPLASH = "siglee.splash.v1";
 const KEY_ROWS = "siglee.rows.v1";
 const KEY_SHARED = "siglee.shared-findings.v1";
 
@@ -103,6 +105,7 @@ export function App() {
   const [openD, setOpenD] = useState<Discovery | null>(null);
   const [setup, setSetup] = useState(false);
   const [showLedger, setShowLedger] = useState(false);
+  const [splash, setSplash] = useState(() => !load(KEY_SPLASH, false));
   const [welcome, setWelcome] = useState(() => !load(KEY_WELCOME, false));
   const [toast, setToast] = useState<string | null>(null);
   const main = useRef<HTMLElement>(null);
@@ -304,7 +307,15 @@ export function App() {
         />
       )}
       {showLedger && <LedgerDialog onClose={() => setShowLedger(false)} />}
-      {welcome && (
+      {splash && (
+        <Splash
+          onContinue={() => {
+            setSplash(false);
+            save(KEY_SPLASH, true);
+          }}
+        />
+      )}
+      {!splash && welcome && (
         <Welcome
           onDone={() => {
             setWelcome(false);
@@ -321,21 +332,61 @@ export function App() {
   );
 }
 
+function Mark({ size = 26 }: { size?: number }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <radialGradient id={id} cx=".35" cy=".3">
+          <stop offset="0" stopColor="#fff" />
+          <stop offset=".7" stopColor="#ece6ef" />
+          <stop offset="1" stopColor="#cfc5d2" />
+        </radialGradient>
+      </defs>
+      <rect width="64" height="64" rx="18" fill="var(--ink)" />
+      <circle cx="32" cy="32" r="16" fill={`url(#${id})`} />
+      <path d="M26 37 C26 29 33 26 38 27 C38 33 33 39 26 37Z" fill="#141414" />
+    </svg>
+  );
+}
+
+function Splash({ onContinue }: { onContinue: () => void }) {
+  return (
+    <div className="splash" role="dialog" aria-modal="true" aria-label="Welcome to Siglee">
+      <div className="splash__inner">
+        <Mark size={64} />
+        <h1 className="splash__name">siglee</h1>
+        <p className="splash__tag">Share signals, never secrets.</p>
+        <div className="splash__auth">
+          <button className="authbtn" disabled aria-describedby="soon">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z" />
+              <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z" />
+              <path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.1z" />
+              <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z" />
+            </svg>
+            Continue with Google
+          </button>
+          <button className="authbtn" disabled aria-describedby="soon">
+            <IMail /> Continue with email
+          </button>
+          <p id="soon" className="splash__soon">
+            <span>Coming soon</span> Accounts will let you keep your shop on more than one device. Your records will still stay yours.
+          </p>
+        </div>
+        <button className="btn splash__go" onClick={onContinue}>
+          Continue without an account <IChevron />
+        </button>
+        <p className="splash__fine">No sign-up needed. Everything works today.</p>
+      </div>
+    </div>
+  );
+}
+
 function Brand() {
   return (
     <span className="brand">
-      <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
-        <defs>
-          <radialGradient id="bo" cx=".35" cy=".3">
-            <stop offset="0" stopColor="#fff" />
-            <stop offset=".7" stopColor="#ece6ef" />
-            <stop offset="1" stopColor="#cfc5d2" />
-          </radialGradient>
-        </defs>
-        <rect width="64" height="64" rx="18" fill="var(--ink)" />
-        <circle cx="32" cy="32" r="16" fill="url(#bo)" />
-        <path d="M26 37 C26 29 33 26 38 27 C38 33 33 39 26 37Z" fill="#141414" />
-      </svg>
+      <Mark />
       siglee
     </span>
   );

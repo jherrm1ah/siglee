@@ -414,3 +414,19 @@ s { color: var(--faint); }
 .haggle h3 { font-family: var(--serif); font-weight: 400; font-size: 24px; margin: 4px 0 6px; }
 .haggle p { font-size: 14px; color: var(--text); line-height: 1.5; }
 .haggle small { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+
+/* Splash: first screen, with accounts coming soon */
+.splash { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(1200px 600px at 50% -10%, #fff 0%, var(--page) 60%); animation: fade 400ms ease both; overflow-y: auto; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.splash__inner { width: 100%; max-width: 380px; display: grid; justify-items: center; text-align: center; }
+.splash__inner > svg { filter: drop-shadow(0 10px 24px rgba(20, 20, 20, 0.18)); animation: rise 700ms var(--ease) both; }
+@keyframes rise { from { transform: translateY(10px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.splash__name { margin: 18px 0 2px; font-size: 30px; font-weight: 650; letter-spacing: -0.02em; }
+.splash__tag { font-family: var(--serif); font-size: 24px; font-style: italic; color: var(--muted); margin-bottom: 34px; }
+.splash__auth { width: 100%; display: grid; gap: 10px; }
+.authbtn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; border-radius: 999px; background: var(--raised); box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line2); font-size: 15px; font-weight: 600; color: var(--text); }
+.authbtn:disabled { opacity: 0.55; cursor: not-allowed; }
+.splash__soon { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.splash__soon span { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 999px; background: var(--amber-wash); color: var(--amber); font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.splash__go { margin-top: 26px; }
+.splash__fine { margin-top: 10px; font-size: 12.5px; color: var(--faint); }

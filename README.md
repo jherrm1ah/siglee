@@ -13,7 +13,8 @@ Built with **Firebase AI Logic** hybrid inference, **Firebase App Check** and **
 
 ## For judges: try it in 2 minutes
 
-No account, no payment.
+No account, no payment. On the first screen, tap **Continue without an account** (Google and email sign-in are
+marked *coming soon*: they will let a shop use Siglee on more than one device).
 
 1. Open the app in **desktop Chrome** (for Gemini Nano on the device, click **Get Gemini Nano** on Home if offered).
    Without Gemini Nano, everything still works: findings are worked out on the device, and the cloud explains discoveries.

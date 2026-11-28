@@ -28,3 +28,4 @@ export const ICloud = ({ s = 16 }) => S(s, <path {...P} d="M7 18a4.5 4.5 0 0 1-.
 export const IStore = ({ s = 18 }) => S(s, <><path {...P} d="M4 9l1.5-5h13L20 9" /><path {...P} d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0" /><path {...P} d="M5 11v9h14v-9" /></>);
 export const IChevronDown = ({ s = 14 }) => S(s, <path {...P} d="M6 9l6 6 6-6" />);
 export const IFlat = ({ s = 18 }) => S(s, <path {...P} d="M4 12h16M15 7l5 5-5 5" />);
+export const IMail = ({ s = 18 }) => S(s, <><rect {...P} x="3" y="5" width="18" height="14" rx="2.5" /><path {...P} d="M4 7l8 6 8-6" /></>);
