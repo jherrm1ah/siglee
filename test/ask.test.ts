@@ -17,6 +17,6 @@ test("facts and answers come from the records alone", () => {
   assert.equal(f.profit, 520);
   assert.deepEqual(f.owed, [{ party: "Mama Tolu", amount: 300 }]);
   assert.match(answerWithoutAI("Who owes me?", f, "₦"), /Mama Tolu owes ₦300/);
-  assert.match(answerWithoutAI("What sells best?", f, "₦"), /^bread/);
+  assert.match(answerWithoutAI("What sells best?", f, "₦"), /^Bread/);
   assert.match(summary(f, "₦"), /Records from 2026-11-01 to 2026-11-04/);
 });

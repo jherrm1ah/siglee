@@ -75,6 +75,11 @@ export const QUESTIONS = ["Who still owes me money?", "What sells best?", "How m
 
 /** Simple answers worked out on the device when Gemini Nano isn't available. */
 export function answerWithoutAI(q: string, f: Facts, currency: string): string {
+  const t = rawAnswer(q, f, currency);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+function rawAnswer(q: string, f: Facts, currency: string): string {
   const m = (n: number) => money(n, currency);
   const s = q.toLowerCase();
   if (/owe|debt|credit|pay me|unpaid/.test(s))
