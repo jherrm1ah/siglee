@@ -27,7 +27,7 @@ const PHOTOS: Record<string, string> = {
   "gas refill": "cooking-gas",
 };
 
-export function photoOf(item: string): string | null {
+export function photoOf(item: string, size: "small" | "large" = "small"): string | null {
   const slug = PHOTOS[item.toLowerCase().trim()];
-  return slug ? `${import.meta.env.BASE_URL}products/${slug}.webp` : null;
+  return slug ? `${import.meta.env.BASE_URL}products/${size === "large" ? "large/" : ""}${slug}.webp` : null;
 }

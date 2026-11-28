@@ -222,3 +222,22 @@ export async function explainInCloud(stats: string, signal?: AbortSignal): Promi
   else record("device", "Gemini Nano explained a discovery");
   return { text: res.response.text().trim(), where };
 }
+
+/** Answers a general question about a collective discovery, in the cloud, from anonymous statistics only. */
+export async function askCloud(question: string, stats: string): Promise<Meaning> {
+  const a = ai();
+  if (!a) throw new Error("not configured");
+  if (!cloud) cloud = getGenerativeModel(a, { mode: InferenceMode.PREFER_IN_CLOUD, inCloudParams: { model: CLOUD_MODEL, systemInstruction: SYSTEM } });
+  const prompt =
+    "Many small shops shared anonymous signals (no names, no amounts). Using only these statistics and general knowledge, answer the question " +
+    "in 2 or 3 short, plain sentences. Say 'likely', not certain. No headings.\n\nStatistics: " +
+    stats +
+    "\n\nQuestion: " +
+    question;
+  const res = await cloud.generateContent(prompt);
+  const where = res.response.inferenceSource === InferenceSource.ON_DEVICE ? "device" : "cloud";
+  if (where === "cloud") record("cloud", "A question and signal statistics to Gemini in the cloud", `${question} | ${stats}`);
+  else record("device", "Gemini Nano answered a question about a discovery");
+  return { text: res.response.text().trim(), where };
+}
+

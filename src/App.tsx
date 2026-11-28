@@ -10,6 +10,7 @@ import { parseCsv, type Row } from "./records";
 import { CURRENCIES, SAMPLES, type Shop } from "./shops";
 import { mySignals, shareSignal, watchSignals } from "./store";
 import { feed } from "./feed";
+import { Explore } from "./Explore";
 import { impact, type Impact } from "./impact";
 import { fairCheck, fmtBand, type FairCheck } from "./price";
 import { ledger, LEDGER_EVENT, totals, type LedgerEntry } from "./ledger";
@@ -105,6 +106,7 @@ export function App() {
   const [openD, setOpenD] = useState<Discovery | null>(null);
   const [setup, setSetup] = useState(false);
   const [showLedger, setShowLedger] = useState(false);
+  const [explore, setExplore] = useState(false);
   const [splash, setSplash] = useState(() => !load(KEY_SPLASH, false));
   const [welcome, setWelcome] = useState(() => !load(KEY_WELCOME, false));
   const [toast, setToast] = useState<string | null>(null);
@@ -276,7 +278,7 @@ export function App() {
               />
             )}
             {tab === "records" && shop && <RecordsView shop={shop} rows={rows} findings={findings} checks={checks} sharedIds={sharedIds} status={status} onAdd={addRows} onShare={setShareFor} onToast={setToast} />}
-            {tab === "discover" && <DiscoverView checks={checks} currency={shop?.currency ?? "₦"} discoveries={discoveries} relevant={relevant} signals={signals} home={shop?.country ?? "Nigeria"} liveCount={live.length} liveError={liveError} onOpen={setOpenD} />}
+            {tab === "discover" && <DiscoverView onExplore={() => setExplore(true)} checks={checks} currency={shop?.currency ?? "₦"} discoveries={discoveries} relevant={relevant} signals={signals} home={shop?.country ?? "Nigeria"} liveCount={live.length} liveError={liveError} onOpen={setOpenD} />}
             {tab === "today" && shop && <TodayView shop={shop} rows={rows} checks={checks} findings={findings} relevant={relevant} status={status} />}
             {(tab === "records" || tab === "today") && !shop && <NoShop onHome={() => setTab("home")} />}
           </div>
@@ -307,6 +309,7 @@ export function App() {
         />
       )}
       {showLedger && <LedgerDialog onClose={() => setShowLedger(false)} />}
+      {explore && <Explore discoveries={discoveries} relevant={relevant} shop={shop} rows={rows} findings={findings} checks={checks} status={status} onClose={() => setExplore(false)} />}
       {splash && (
         <Splash
           onContinue={() => {
@@ -809,6 +812,7 @@ function ShareDialog({ finding: f, shop, onShare, onClose }: { finding: Finding;
 /* ---------------- Discoveries ---------------- */
 
 function DiscoverView({
+  onExplore,
   checks,
   currency,
   discoveries,
@@ -822,6 +826,7 @@ function DiscoverView({
   discoveries: Discovery[];
   relevant: Discovery[];
   signals: StoredSignal[];
+  onExplore: () => void;
   checks: FairCheck[];
   currency: string;
   home: string;
@@ -859,6 +864,10 @@ function DiscoverView({
           <h1 className="title">What the network sees</h1>
           <p className="muted">Patterns no single shop could see, from anonymous signals only.</p>
         </div>
+        <div className="pagehead__right">
+        <button className="explore-btn" onClick={onExplore}>
+          <ICompass /> Explore
+        </button>
         <label className="picker">
           <IGlobe />
           <select value={area} onChange={(e) => pick(e.target.value)} aria-label="Country">
@@ -874,6 +883,7 @@ function DiscoverView({
           </select>
           <IChevronDown />
         </label>
+        </div>
       </header>
       <div className="cats" role="tablist" aria-label="Product categories">
         <button role="tab" aria-selected={cat === "all"} className={`cat ${cat === "all" ? "is-on" : ""}`} onClick={() => pickCat("all")}>

@@ -30,6 +30,9 @@ marked *coming soon*: they will let a shop use Siglee on more than one device).
    and exactly what Gemini was given (statistics only). Inside the tomato discovery, **For your shop** turns it into
    money: about ₦15,000 more next month at Ada's usage, and what buying one week ahead saves, worked out on the device
    from her own records. **Just shared** shows signals arriving live from other shops: no names, no amounts.
+   Tap **Explore** for the discoveries as a full-screen feed: swipe through them, tap one and a line connects it to the
+   chat bar. "What does this mean for my shop?" is answered on the device; "Why is it rising?" goes to Gemini in the
+   cloud with anonymous statistics only.
 5. Open **Today**: what's at stake this month and what acting this week saves, then concrete moves for Ada, each marked *from your records* or *from the collective*. Tap **Write the
    message** for a polite reminder drafted on the device.
 6. Tap **What left this device** (sidebar, or "records ever shared" on Home): every message Siglee sent, with its exact
@@ -110,6 +113,7 @@ or debug tokens are in this repository.
 - `src/collective.ts`: signals across shops, sample data, and collective discoveries.
 - `src/price.ts`: fair price check and estimated price (your prices against the network's rate of change).
 - `src/impact.ts`: money at stake, a discovery priced for one shop from its own records.
+- `src/Explore.tsx`: the full-screen Explore feed with the connected chat bar.
 - `src/feed.ts`: the anonymous live feed (Just shared).
 - `src/ledger.ts`: the record of what left this device.
 - `src/catalog.ts`: product categories (food, building materials, household, fuel and energy, farm inputs).
