@@ -31,6 +31,14 @@ is what makes collective intelligence possible.
 - **Act today.** Gemini Nano combines the shop's private findings with the collective's discoveries into concrete moves:
   buy ahead before Thursday, raise the stew pack price to restore the margin, keep your supplier because everyone is paying
   more, send Mr. Bello a polite reminder (drafted on the device).
+- **Money at stake.** A collective discovery becomes money for one shop: "about ₦15,402 more next month at your usage;
+  buying one week ahead saves ₦3,851", worked out on the device from the shop's own records. The network gives the
+  rate; the records give the size. Neither side alone could say it.
+- **Live, and anonymous.** "Just shared" shows signals arriving from other shops in real time (Firestore listeners):
+  "A building materials seller in Accra: cement cost +15–20%". No names, no amounts, and cities only appear once 5 shops
+  share there.
+- **What left this device.** A privacy record of every message Siglee ever sent, with its exact contents and size. A
+  signal is about 115 bytes. Every Gemini Nano task is listed too, marked "nothing left this device".
 - **Ask your records.** The owner can ask "Who still owes me money?" or "What sells best?". Gemini Nano answers on the
   device from a summary of the shop's own records; the question never leaves the device either.
 - **Fair and private by rule.** A city only appears once at least 5 shops have shared about an item, so no one can be

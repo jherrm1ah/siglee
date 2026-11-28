@@ -33,12 +33,19 @@ at once. Not Ada's supplier: a wider squeeze. Gemini in the cloud explains what 
 was given: statistics only, never anyone's records."
 NOTE (say or show on screen): "The starting network in this demo is simulated and labelled."
 
+DO: scroll to **For your shop** inside the discovery.
+SAY: "And here is what it means for Ada, in naira: about fifteen thousand more next month. Buying one week ahead saves
+almost four thousand. Worked out on her laptop, from her own records."
+
 ## 5. Act today (2:00 to 2:30)
 DO: tap **See what this means for my shop**.
 SAY: "Gemini Nano, on Ada's device, turns it into today's moves: buy ahead before prices climb, raise the stew pack to
 restore her margin, keep her supplier because everyone is paying more, and remind Mr. Bello, with a polite message
 drafted right here."
 DO: tap **Write the message**.
+
+DO: tap **What left this device**.
+SAY: "And Ada can check every byte that ever left: one tiny signal, and statistics for Gemini. Nothing else."
 
 ## 6. Close (2:30 to 2:45)
 SAY: "Every shop discovers privately. Together, they see what none could alone. Siglee: share signals, never secrets.

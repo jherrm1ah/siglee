@@ -6,6 +6,7 @@
  */
 import { addDoc, collection, getDocs, getFirestore, limit, onSnapshot, orderBy, query, serverTimestamp, where, type QueryDocumentSnapshot, type Timestamp } from "firebase/firestore";
 import { firebaseApp } from "./ai";
+import { record } from "./ledger";
 import type { StoredSignal } from "./collective";
 import type { Signal } from "./analyze";
 import { sharedRecently, type MySignal } from "./limits";
@@ -57,6 +58,7 @@ export async function shareSignal(s: Signal & { country: string }): Promise<"sen
     );
   }
   writeLocal(MINE, [...mySignals(), { ...entry, at: Date.now(), sent: ok }]);
+  record("network", `A ${entry.item} signal to the network`, JSON.stringify(entry));
   return ok ? "sent" : "queued";
 }
 

@@ -8,6 +8,7 @@
  */
 import { initializeApp, type FirebaseApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, ReCaptchaV3Provider } from "firebase/app-check";
+import { record } from "./ledger";
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource, type GenerativeModel, type ObjectSchemaRequest, type Part } from "firebase/ai";
 
 const env = import.meta.env;
@@ -120,6 +121,7 @@ export async function movesOnDevice(findings: string[], discoveries: string[]): 
     required: ["moves"],
   });
   if (!m) return [];
+  record("device", "Gemini Nano wrote today's moves");
   const res = await m.generateContent(
     "Write 3 or 4 concrete moves for today for this shop owner. Each: a short imperative title (under 9 words), one short reason, and source " +
       '"records" if it comes from the shop\'s own findings or "collective" if it comes from what many shops found. ' +
@@ -134,6 +136,7 @@ export async function movesOnDevice(findings: string[], discoveries: string[]): 
 export async function reminderOnDevice(party: string, amount: string, days: number): Promise<string> {
   const m = device();
   if (!m) return "";
+  record("device", "Gemini Nano drafted a reminder");
   const res = await m.generateContent(`Write a short, warm, polite reminder (max 3 sentences) from a small shop owner to ${party}, about ${amount} that has been outstanding for ${days} days. No subject line.`);
   return res.response.text().trim();
 }
@@ -142,6 +145,7 @@ export async function reminderOnDevice(party: string, amount: string, days: numb
 export async function askOnDevice(question: string, summary: string): Promise<string> {
   const m = device();
   if (!m) return "";
+  record("device", "Gemini Nano answered a question about your records");
   const res = await m.generateContent(
     `Here is a summary of a small shop's own records:\n${summary}\n\nThe owner asks: "${question}"\nAnswer in at most 3 short, plain sentences, using only the summary. If the summary can't answer it, say so and suggest what to record.`,
   );
@@ -187,6 +191,7 @@ export async function readReceiptOnDevice(image: { mimeType: "image/jpeg" | "ima
     true,
   );
   if (!m) return [];
+  record("device", "Gemini Nano read a receipt photo");
   const res = await m.generateContent([
     { inlineData: { mimeType: image.mimeType, data: image.data } } as Part,
     { text: `This is a receipt, invoice or a page of a shop's sales notebook. List each line as a row. Dates as YYYY-MM-DD (use ${today} if missing). Prices as plain numbers.` } as Part,
@@ -207,10 +212,13 @@ export async function explainInCloud(stats: string, signal?: AbortSignal): Promi
   if (!a) throw new Error("not configured");
   if (!cloud) cloud = getGenerativeModel(a, { mode: InferenceMode.PREFER_IN_CLOUD, inCloudParams: { model: CLOUD_MODEL, systemInstruction: SYSTEM } });
   const res = await cloud.generateContent(
-    "Many small shops shared anonymous signals (no names, no amounts). Explain in 2 or 3 short sentences what this pattern most likely means for small food businesses, " +
+    "Many small shops shared anonymous signals (no names, no amounts). Explain in 2 or 3 short sentences what this pattern most likely means for small businesses that buy or sell this product, " +
       "and one sensible thing a shop could do about it. Be careful: say 'likely', not certain. No headings.\n\n" +
       stats,
     signal ? { signal } : undefined,
   );
-  return { text: res.response.text().trim(), where: res.response.inferenceSource === InferenceSource.ON_DEVICE ? "device" : "cloud" };
+  const where = res.response.inferenceSource === InferenceSource.ON_DEVICE ? "device" : "cloud";
+  if (where === "cloud") record("cloud", "Signal statistics to Gemini in the cloud", stats);
+  else record("device", "Gemini Nano explained a discovery");
+  return { text: res.response.text().trim(), where };
 }

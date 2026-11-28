@@ -23,10 +23,14 @@ No account, no payment.
 3. Tap **Share** next to the tomato finding. Compare what stays on the device with the tiny signal that would be shared.
 4. Open **Discoveries**: tomato prices rising in 3 cities on 2 continents at once. Tap **Building materials** to see
    cement rising in Lagos, Accra and Dhaka; the categories also cover household goods, fuel and farm inputs. Open it to see Gemini's explanation,
-   and exactly what Gemini was given (statistics only).
-5. Open **Today**: concrete moves for Ada, each marked *from your records* or *from the collective*. Tap **Write the
+   and exactly what Gemini was given (statistics only). Inside the tomato discovery, **For your shop** turns it into
+   money: about ₦15,000 more next month at Ada's usage, and what buying one week ahead saves, worked out on the device
+   from her own records. **Just shared** shows signals arriving live from other shops: no names, no amounts.
+5. Open **Today**: what's at stake this month and what acting this week saves, then concrete moves for Ada, each marked *from your records* or *from the collective*. Tap **Write the
    message** for a polite reminder drafted on the device.
-6. Turn off Wi-Fi: records, findings and today's moves keep working.
+6. Tap **What left this device** (sidebar, or "records ever shared" on Home): every message Siglee sent, with its exact
+   contents and size. Signals are about 115 bytes; Gemini Nano tasks show "nothing left this device".
+7. Turn off Wi-Fi: records, findings, questions and today's moves keep working.
 
 ## How it works
 
@@ -100,6 +104,9 @@ or debug tokens are in this repository.
 - `src/records.ts`: reading a shop's CSV.
 - `src/analyze.ts`: private findings and the anonymous signals they can produce (bands hide exact figures).
 - `src/collective.ts`: signals across shops, sample data, and collective discoveries.
+- `src/impact.ts`: money at stake, a discovery priced for one shop from its own records.
+- `src/feed.ts`: the anonymous live feed (Just shared).
+- `src/ledger.ts`: the record of what left this device.
 - `src/catalog.ts`: product categories (food, building materials, household, fuel and energy, farm inputs).
 - `src/moves.ts`: today's moves without AI (fallback).
 - `src/ask.ts`: the private summary behind "Ask your records", and simple answers without AI.

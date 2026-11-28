@@ -11,6 +11,7 @@ import { CURRENCIES, SAMPLES, type Shop } from "./shops";
 import { mySignals, shareSignal, watchSignals } from "./store";
 import { feed } from "./feed";
 import { impact, type Impact } from "./impact";
+import { ledger, LEDGER_EVENT, totals, type LedgerEntry } from "./ledger";
 import { Orb } from "./Orb";
 import { CityBars, Sparkline } from "./charts";
 import {
@@ -100,6 +101,7 @@ export function App() {
   const [shareFor, setShareFor] = useState<Finding | null>(null);
   const [openD, setOpenD] = useState<Discovery | null>(null);
   const [setup, setSetup] = useState(false);
+  const [showLedger, setShowLedger] = useState(false);
   const [welcome, setWelcome] = useState(() => !load(KEY_WELCOME, false));
   const [toast, setToast] = useState<string | null>(null);
   const main = useRef<HTMLElement>(null);
@@ -228,6 +230,9 @@ export function App() {
             </div>
           ) : null}
           <Engines status={status} progress={progress} onPrepare={() => void prepare()} />
+          <button className="ledgerlink" onClick={() => setShowLedger(true)}>
+            <IShield /> What left this device
+          </button>
           <p className="fine">Records stay on this device. Only anonymous signals are shared.</p>
         </div>
       </aside>
@@ -259,6 +264,7 @@ export function App() {
                 onOwn={() => setSetup(true)}
                 onOpen={setOpenD}
                 onTab={setTab}
+                onLedger={() => setShowLedger(true)}
               />
             )}
             {tab === "records" && shop && <RecordsView shop={shop} rows={rows} findings={findings} sharedIds={sharedIds} status={status} onAdd={addRows} onShare={setShareFor} onToast={setToast} />}
@@ -292,6 +298,7 @@ export function App() {
           }}
         />
       )}
+      {showLedger && <LedgerDialog onClose={() => setShowLedger(false)} />}
       {welcome && (
         <Welcome
           onDone={() => {
@@ -376,6 +383,7 @@ function HomeView(p: {
   onOwn: () => void;
   onOpen: (d: Discovery) => void;
   onTab: (t: Tab) => void;
+  onLedger: () => void;
 }) {
   const latest = p.relevant[0] ?? p.discoveries[0];
   return (
@@ -428,10 +436,10 @@ function HomeView(p: {
                 <b>{p.findings.length}</b>
                 <small>findings on your device</small>
               </div>
-              <div>
+              <button className="kpi-btn" onClick={p.onLedger}>
                 <b>0</b>
-                <small>records ever shared</small>
-              </div>
+                <small>records ever shared · see what left</small>
+              </button>
             </div>
             {p.findings[0] && (
               <button className="tile" onClick={() => p.onTab("records")}>
@@ -899,6 +907,57 @@ function DiscoverView({
         {liveError ? " Live signals couldn't be loaded right now." : ""}
       </p>
     </div>
+  );
+}
+
+function LedgerDialog({ onClose }: { onClose: () => void }) {
+  const [entries, setEntries] = useState<LedgerEntry[]>(() => ledger());
+  useEffect(() => {
+    const up = () => setEntries(ledger());
+    addEventListener(LEDGER_EVENT, up);
+    return () => removeEventListener(LEDGER_EVENT, up);
+  }, []);
+  const t = totals(entries);
+  const label = { network: "To the network", cloud: "To Gemini in the cloud", device: "On this device" } as const;
+  return (
+    <Dialog label="What left this device" onClose={onClose} wide>
+      <p className="eyebrow">Privacy record</p>
+      <h2 className="title">What left this device</h2>
+      <p className="muted">Every message Siglee sent out, with its exact contents. Kept only here.</p>
+      <div className="kpis kpis--tight">
+        <div>
+          <b>0</b>
+          <small>records, names or amounts</small>
+        </div>
+        <div>
+          <b>{t.bytes.toLocaleString()} B</b>
+          <small>left in {t.sent} message{t.sent === 1 ? "" : "s"}</small>
+        </div>
+        <div>
+          <b>{t.onDevice}</b>
+          <small>AI tasks done on the device</small>
+        </div>
+      </div>
+      {entries.length === 0 ? (
+        <p className="muted">Nothing yet. Share a signal or open a discovery, and it will appear here.</p>
+      ) : (
+        <ul className="ledger">
+          {entries.slice(0, 40).map((e, i) => (
+            <li key={i} className={`ledger__row ledger__row--${e.to}`}>
+              <span className={`glyph glyph--${e.to === "device" ? "good" : e.to === "cloud" ? "info" : "amber"}`}>{e.to === "device" ? <IDevice /> : e.to === "cloud" ? <ICloud /> : <IGlobe />}</span>
+              <span className="grow">
+                <small>
+                  {label[e.to]} · {new Date(e.at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                </small>
+                <b>{e.what}</b>
+                {e.to === "device" ? <em>Nothing left this device.</em> : <code>{e.payload}</code>}
+              </span>
+              <span className="ledger__bytes">{e.to === "device" ? "0 B" : `${e.bytes} B`}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Dialog>
   );
 }
 
