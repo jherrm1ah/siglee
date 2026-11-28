@@ -8,8 +8,8 @@ export const CATEGORIES: { id: Exclude<CategoryId, "other">; label: string; item
   {
     id: "food",
     label: "Food & groceries",
-    items: ["tomato", "pepper", "onion", "rice", "flour", "maize flour", "sugar", "egg", "maize", "pasta", "spaghetti", "noodles", "palm oil", "cooking oil", "pork", "plantain", "sausage", "shrimp", "cabbage", "ground beef", "beef", "carrot", "potato", "ginger", "turkey", "cucumber", "crayfish", "lettuce", "fish", "black pepper", "paprika", "garlic powder", "onion powder", "tomato paste", "cheese", "bread", "tea", "iced tea", "jollof plate", "stew pack", "stew and chapati", "githeri plate", "nasi goreng", "sambal set", "catering", "lunch account"],
-    words: /paprika|cheese|powder|paste|tomato|onion|pepper|rice|pasta|spaghetti|noodle|plantain|sausage|shrimp|prawn|crayfish|cabbage|carrot|potato|ginger|garlic|turkey|cucumber|lettuce|pork|flour|sugar|egg|oil|bread|tea|coffee|milk|meat|fish|chicken|beans|yam|maize|plate|meal|stew|soup|fruit|vegetable|spice|salt/,
+    items: ["tomato", "pepper", "onion", "rice", "flour", "maize flour", "sugar", "egg", "maize", "pasta", "spaghetti", "noodles", "palm oil", "cooking oil", "pork", "plantain", "sausage", "shrimp", "cabbage", "ground beef", "beef", "carrot", "potato", "ginger", "turkey", "cucumber", "crayfish", "lettuce", "fish", "black pepper", "paprika", "garlic powder", "onion powder", "tomato paste", "cheese", "oats", "granola", "cereal", "bread", "tea", "iced tea", "jollof plate", "stew pack", "stew and chapati", "githeri plate", "nasi goreng", "sambal set", "catering", "lunch account"],
+    words: /oat|granola|muesli|cereal|flakes|paprika|cheese|powder|paste|tomato|onion|pepper|rice|pasta|spaghetti|noodle|plantain|sausage|shrimp|prawn|crayfish|cabbage|carrot|potato|ginger|garlic|turkey|cucumber|lettuce|pork|flour|sugar|egg|oil|bread|tea|coffee|milk|meat|fish|chicken|beans|yam|maize|plate|meal|stew|soup|fruit|vegetable|spice|salt/,
   },
   {
     id: "building",
