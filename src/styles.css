@@ -788,3 +788,25 @@ body { background: var(--page); }
 .view > .p-tour { max-width: 720px; margin: 14px auto 0; }
 .engines .grow { white-space: nowrap; }
 :root { --mono: var(--sans); }
+
+/* ===== Home polish: slim sample bar, update first, tidy actions ===== */
+.samplebar--slim { padding: 8px 10px 8px 10px; gap: 10px; border-radius: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.samplebar--slim .samplebar__mark { width: 32px; height: 32px; border-radius: 10px; font-size: 14px; }
+.samplebar--slim .grow { min-width: 0; gap: 0; }
+.samplebar--slim b { font-size: 14px; }
+.samplebar--slim small { font-size: 12.5px; }
+.samplebar--slim .samplebar__btns { width: 100%; padding: 4px 0 2px 42px; }
+.samplebar--slim .chip2 { height: 32px; font-size: 13px; }
+@media (max-width: 900px) {
+  .samplebar--slim .samplebar__btns { padding-left: 0; }
+  .view { padding-top: 16px; }
+  .p-page { gap: 10px; }
+  .p-h1 { font-size: 26px; }
+  .p-quick { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; }
+  .p-quick button { width: 100%; padding: 0 10px; }
+  .p-quick .p-quick__main { grid-column: 1 / -1; }
+  .p-tour .grow small { display: none; }
+  .p-tour li button { padding: 9px 0; }
+  .p-pulse__i { padding: 10px 12px; }
+  .p-pulse__i small { font-size: 10.5px; letter-spacing: 0.04em; }
+}

@@ -284,7 +284,7 @@ export function pulse(findings: Finding[], currency: string): Pulse {
   return {
     profit: margin ? { label: "Shrinking", good: false, note: `${cap(String(margin.facts.item))} now keeps ${margin.facts.margin_now}%` } : { label: "Healthy", good: true, note: "No item is losing margin" },
     costs: ups.length ? { label: "Rising", good: false, note: `${ups.map((f) => String(f.facts.item)).join(", ")} cost more` } : { label: "Steady", good: true, note: "What you buy costs about the same" },
-    owed: owed ? { label: money(owed, currency), good: false, note: "Owed to you" } : { label: "None", good: true, note: "Nobody owes you" },
+    owed: owed ? { label: money(owed, currency), good: false, note: "From your records" } : { label: "None", good: true, note: "Nobody owes you" },
   };
 }
 

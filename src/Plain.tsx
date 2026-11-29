@@ -2,7 +2,7 @@
  * The five main screens, in plain words: Home, What's happening?, Shops like
  * yours, Ideas, and Ask Siglee.
  */
-import { useEffect, useRef, useState, type MouseEvent as RME } from "react";
+import { useEffect, useRef, useState, type MouseEvent as RME, type ReactNode } from "react";
 import { askCloud, askOnDevice, marketResearch, reminderOnDevice, type DeviceStatus } from "./ai";
 import { money, type Finding } from "./analyze";
 import { facts as recordFacts, summary as recordSummary } from "./ask";
@@ -62,9 +62,8 @@ function Net({ n, item }: { n: Network | null; item?: string }) {
             · <b>{n.rising}</b> saw {item.match(/bread|plate/) ? "it sell out" : "higher prices"}
           </>
         ) : null}
-        {n.live ? ` · ${n.live} live` : ""}
       </span>
-      <small>No shop's records were shared.</small>
+      <small>{n.live ? `Includes ${n.live} real note${n.live === 1 ? "" : "s"} shared from the app; the rest is a sample network for the demo.` : "Sample network for the demo."} No shop's records were shared.</small>
     </div>
   );
 }
@@ -83,6 +82,7 @@ export function HomeP(p: {
   onGo: (t: "happening" | "shops" | "ideas" | "ask") => void;
   onScan: () => void;
   onResearch: () => void;
+  tour?: ReactNode;
 }) {
   const P = p.pulse;
   return (
@@ -96,7 +96,7 @@ export function HomeP(p: {
         {[
           ["Profit", P.profit],
           ["Costs", P.costs],
-          ["Money owed", P.owed],
+          ["Owed to you", P.owed],
         ].map(([k, v]) => {
           const x = v as Pulse["profit"];
           return (
@@ -107,16 +107,6 @@ export function HomeP(p: {
             </div>
           );
         })}
-      </div>
-
-      <div className="p-quick">
-        <button onClick={() => p.onGo("ideas")} className="p-quick__main">
-          What should I do today?
-        </button>
-        <button onClick={() => p.onGo("ask")}>Ask Siglee</button>
-        <button onClick={p.onScan}>Scan a receipt</button>
-        <button onClick={() => p.onGo("shops")}>Check a price</button>
-        <button onClick={p.onResearch}>Market research</button>
       </div>
 
       {p.top && (
@@ -147,6 +137,18 @@ export function HomeP(p: {
           </button>
         </section>
       )}
+
+      {p.tour}
+
+      <div className="p-quick">
+        <button onClick={() => p.onGo("ideas")} className="p-quick__main">
+          What should I do today?
+        </button>
+        <button onClick={() => p.onGo("ask")}>Ask Siglee</button>
+        <button onClick={p.onScan}>Scan a receipt</button>
+        <button onClick={() => p.onGo("shops")}>Check a price</button>
+        <button onClick={p.onResearch}>Market research</button>
+      </div>
 
       {p.worry && (
         <button className="p-card p-row" onClick={() => p.onGo("shops")}>
@@ -199,7 +201,7 @@ export function HappeningP(p: { net: (item?: string) => Network | null; updates:
   return (
     <div className="p-page p-page--chat">
       <h1 className="p-h1">What's happening?</h1>
-      <p className="p-sub">Changes around your business, in plain words.</p>
+      <p className="p-sub">Changes around your business, in plain words. From a sample network, plus real notes shared from the app.</p>
       <div className="p-links">
         <button className="p-chip" onClick={p.onSwipe}>
           Swipe through them
@@ -258,7 +260,7 @@ export function ShopsP(p: { updates: Update[]; who: string; city: string; count:
     <div className="p-page">
       <h1 className="p-h1">Shops like yours</h1>
       <p className="p-sub">
-        What {p.count} {p.who} around {p.city} are seeing. No names, ever.
+        What {p.count} {p.who} around {p.city} are seeing in the sample network. No names, ever.
       </p>
       {p.updates.map((u) => (
         <article key={u.id} className={`p-card ${u.tone === "amber" ? "p-card--warn" : ""}`}>

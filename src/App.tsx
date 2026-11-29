@@ -308,9 +308,9 @@ export function App() {
                 {shop.sample && (
                   <SampleBar shop={shop} onSample={(x) => void pickSample(x, "home")} onOwn={() => setSetup(true)} />
                 )}
-                {shop.sample && <TryThis onProduct={() => openProduct("tomato")} onAsk={() => setTab("ask")} onLedger={() => setShowLedger(true)} />}
                 <HomeP
                   shop={shop}
+                  tour={shop.sample ? <TryThis onProduct={() => openProduct("tomato")} onAsk={() => setTab("ask")} onLedger={() => setShowLedger(true)} /> : null}
                   top={pTop}
                   worry={pShops.find((u) => u.tone === "amber")}
                   happeningCount={pHappening.length}
@@ -465,26 +465,29 @@ function Wordmark({ size = 24 }: { size?: number }) {
 }
 
 function SampleBar({ shop, onSample, onOwn }: { shop: Shop; onSample: (x: (typeof SAMPLES)[number]) => void; onOwn: () => void }) {
-  const me = SAMPLES.find((x) => x.sample === shop.sample);
+  const [open, setOpen] = useState(false);
   return (
-    <div className="samplebar">
+    <div className={`samplebar samplebar--slim ${open ? "is-open" : ""}`}>
       <span className="samplebar__mark">{shop.owner.charAt(0)}</span>
       <span className="grow">
-        <b>You're exploring {shop.name}</b>
-        <small>
-          A sample {me?.kind.toLowerCase() ?? "shop"} in {shop.city} with made-up records. Try another, or use your own.
-        </small>
+        <b>Sample shop: {shop.name}</b>
+        <small>{shop.city} · made-up records</small>
       </span>
-      <span className="samplebar__btns">
-        {SAMPLES.filter((x) => x.sample !== shop.sample).map((x) => (
-          <button key={x.file} className="chip2" onClick={() => onSample(x)}>
-            {x.city}
+      <button className="chip2" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        {open ? "Close" : "Switch"}
+      </button>
+      {open && (
+        <span className="samplebar__btns">
+          {SAMPLES.filter((x) => x.sample !== shop.sample).map((x) => (
+            <button key={x.file} className="chip2" onClick={() => (setOpen(false), onSample(x))}>
+              {x.name} · {x.city}
+            </button>
+          ))}
+          <button className="chip2 chip2--dark" onClick={onOwn}>
+            Use my own shop
           </button>
-        ))}
-        <button className="chip2 chip2--dark" onClick={onOwn}>
-          My own shop
-        </button>
-      </span>
+        </span>
+      )}
     </div>
   );
 }
