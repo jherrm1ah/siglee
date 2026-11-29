@@ -439,145 +439,28 @@ function HomeView(p: {
   onLedger: () => void;
 }) {
   const latest = p.relevant[0] ?? p.discoveries[0];
-  const top = p.discoveries.filter((d) => d.kind === "cost" && photoOf(d.item)).slice(0, 3);
   return (
-    <div className="home2">
-      <section className="hero2">
-        <p className="hero2__k">{p.shop ? `${p.shop.name} · ${p.shop.city}` : "Private by design"}</p>
-        <h1 className="hero2__title">Every shop sees a little. Together, we see ahead.</h1>
-        <p className="hero2__sub">Your device studies your records. Only tiny, anonymous signals are ever shared, and the network finds what no single shop could.</p>
-      </section>
-
-      {p.shop?.sample && (
-        <div className="samplebar">
-          <span className="samplebar__mark">{p.shop.owner.charAt(0)}</span>
-          <span className="grow">
-            <b>You're exploring {p.shop.name}</b>
-            <small>A sample {SAMPLES.find((x) => x.sample === p.shop!.sample)?.kind.toLowerCase() ?? "shop"} in {p.shop.city} with made-up records. Try another, or use your own.</small>
-          </span>
-          <span className="samplebar__btns">
-            {SAMPLES.filter((x) => x.sample !== p.shop!.sample).map((x) => (
-              <button key={x.file} className="chip2" onClick={() => p.onSample(x)}>
-            {x.city}
-              </button>
-            ))}
-            <button className="chip2 chip2--dark" onClick={p.onOwn}>
-              My own shop
-            </button>
-          </span>
-        </div>
-      )}
-
-      <section className="tiles2">
-        <button className="tile2 tile2--big" onClick={() => p.onTab("discover")}>
-          <span className="tile2__icon">
-            <ICompass />
-          </span>
-          <span className="tile2__body">
-            <b>Discover</b>
-            <small>What the network sees, right now</small>
-          </span>
-        </button>
-        <button className="tile2" onClick={() => p.onTab("records")}>
-          <span className="tile2__icon">
-            <IRecords />
-          </span>
-          <span className="tile2__body">
-            <b>My records</b>
-            <small>{p.shop ? `${p.findings.length} findings on your device` : "Found without asking"}</small>
-          </span>
-        </button>
-        <button className="tile2" onClick={() => p.onTab("today")}>
-          <span className="tile2__icon">
-            <ICheck />
-          </span>
-          <span className="tile2__body">
-            <b>Today</b>
-            <small>Your moves, and what's at stake</small>
-          </span>
-        </button>
-        <button className="tile2" onClick={p.onLedger}>
-          <span className="tile2__icon">
-            <IShield />
-          </span>
-          <span className="tile2__body">
-            <b>What left</b>
-            <small>Every byte, checked</small>
-          </span>
-        </button>
-      </section>
-
-      {!p.shop ? (
-        <>
-          <p className="sec2">Try a sample shop</p>
-          <div className="list2">
-            {SAMPLES.map((s, i) => (
-              <button key={s.file} className="row2" onClick={() => p.onSample(s)}>
-                <span className="row2__n">0{i + 1}</span>
-                <span className="grow">
-                  <b>{s.name}</b>
-                  <small>
-                    {s.kind} · {s.city}, {s.country}
-                  </small>
-                </span>
-                <IChevron />
-              </button>
-            ))}
-            <button className="row2" onClick={p.onOwn}>
-              <span className="row2__n">04</span>
-              <span className="grow">
-                <b>Use my own shop's records</b>
-                <small>A CSV or a photo of a receipt, read on your device</small>
-              </span>
-              <IChevron />
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <p className="sec2">Your shop</p>
-          <div className="kpis2">
-            <div>
-              <b>{(SAMPLE_SHOPS + p.liveShops).toLocaleString()}</b>
-              <small>shops in the network{p.liveShops ? "" : " (sample)"}</small>
-            </div>
-            <div>
-              <b>{p.findings.length}</b>
-              <small>findings on your device</small>
-            </div>
-            <div>
-              <b>0</b>
-              <small>records ever shared</small>
-            </div>
-          </div>
-          {p.findings[0] && (
-            <div className="list2">
-              {p.findings.slice(0, 3).map((f, i) => (
-                <button key={f.id} className="row2" onClick={() => p.onTab("records")}>
-                  <span className="row2__n">0{i + 1}</span>
-                  <span className="grow">
-                    <b>{f.title}</b>
-                    <small>{f.detail}</small>
-                  </span>
-                  <IChevron />
-                </button>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-
-      {top.length > 0 && (
-        <>
-          <p className="sec2">
+    <div className="home">
+      <section className="home__hero">
+        <p className="eyebrow">{p.shop ? `${p.shop.name} · ${p.shop.city}` : "Private by design"}</p>
+        <h1 className="display">
+          Every shop sees a little.
+          <br />
+          <em>Together, we see ahead.</em>
+        </h1>
+        <p className="lede">Your device studies your records. Only tiny, anonymous signals are ever shared, and the network finds what no single shop could.</p>
+        <div className="pulse" aria-label="Right now in the network">
+          <p className="pulse__k">
             <span className="live" aria-hidden="true" /> Right now in the network
           </p>
-          <div className="list2">
-            {top.map((d) => (
-              <button key={d.id} className="row2" onClick={() => p.onOpen(d)}>
+          {p.discoveries
+            .filter((d) => d.kind === "cost" && photoOf(d.item))
+            .slice(0, 3)
+            .map((d) => (
+              <button key={d.id} className="pulse__row" onClick={() => p.onOpen(d)}>
                 <Photo item={d.item} />
                 <span className="grow">
-                  <b>{d.title}</b>
+                  <b>{cap(d.item)}</b>
                   <small>
                     {d.cities.slice(0, 3).join(" · ")}
                     {d.cities.length > 3 ? ` +${d.cities.length - 3}` : ""}
@@ -586,12 +469,96 @@ function HomeView(p: {
                 <span className="pulse__band">{d.band}</span>
               </button>
             ))}
-          </div>
-          <p className="fine2">
-            {p.signals.toLocaleString()} anonymous signals from {(SAMPLE_SHOPS + p.liveShops).toLocaleString()} shops{latest && !p.shop ? "" : ""}
+          <p className="pulse__fine">
+            {p.signals.toLocaleString()} anonymous signals from {(SAMPLE_SHOPS + p.liveShops).toLocaleString()} shops
           </p>
-        </>
-      )}
+        </div>
+        <div className="home__engines">
+          <Engines status={p.status} progress={p.progress} onPrepare={p.onPrepare} />
+        </div>
+      </section>
+
+      <section className="home__side">
+      {p.shop?.sample && (
+          <div className="samplebar">
+            <span className="samplebar__mark">{p.shop.owner.charAt(0)}</span>
+            <span className="grow">
+              <b>You're exploring {p.shop.name}</b>
+              <small>A sample {SAMPLES.find((x) => x.sample === p.shop!.sample)?.kind.toLowerCase() ?? "shop"} in {p.shop.city} with made-up records. Try another, or use your own.</small>
+            </span>
+            <span className="samplebar__btns">
+              {SAMPLES.filter((x) => x.sample !== p.shop!.sample).map((x) => (
+                <button key={x.file} className="chip2" onClick={() => p.onSample(x)}>
+              {x.city}
+                </button>
+              ))}
+              <button className="chip2 chip2--dark" onClick={p.onOwn}>
+                My own shop
+              </button>
+            </span>
+          </div>
+        )}
+        {!p.shop ? (
+          <>
+            <h2 className="h2">Start with a sample shop</h2>
+            <p className="muted">Made-up records from three shops, so you can see Siglee work in seconds.</p>
+            <div className="samples">
+              {SAMPLES.map((s) => (
+                <button key={s.file} className="sample" onClick={() => p.onSample(s)}>
+                  <span className="sample__mark">{s.owner.charAt(0)}</span>
+                  <span className="grow">
+                    <b>{s.name}</b>
+                    <small>
+                      {s.kind} · {s.city}, {s.country}
+                    </small>
+                  </span>
+                  <IChevron />
+                </button>
+              ))}
+            </div>
+            <button className="btn btn--ghost" onClick={p.onOwn}>
+              Use my own shop's records
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="kpis">
+              <div>
+                <b>{SAMPLE_SHOPS + p.liveShops}</b>
+                <small>shops in the network{p.liveShops ? "" : " (sample)"}</small>
+              </div>
+              <div>
+                <b>{p.findings.length}</b>
+                <small>findings on your device</small>
+              </div>
+              <button className="kpi-btn" onClick={p.onLedger}>
+                <b>0</b>
+                <small>records ever shared · see what left</small>
+              </button>
+            </div>
+            {p.findings[0] && (
+              <button className="tile" onClick={() => p.onTab("records")}>
+                <span className="tile__k">On your device</span>
+                <b>{p.findings[0].title}</b>
+                <small>{p.findings[0].detail}</small>
+                <span className="tile__go">
+                  See all {p.findings.length} findings <IChevron />
+                </span>
+              </button>
+            )}
+          </>
+        )}
+        {latest && (
+          <button className="tile tile--dark" onClick={() => p.onOpen(latest)}>
+            <span className="tile__k">From the network</span>
+            <b>{latest.title}</b>
+            <small>{latest.cities.join(" · ")}</small>
+            <span className="tile__go">
+              What it means <IChevron />
+            </span>
+          </button>
+        )}
+      </section>
     </div>
   );
 }

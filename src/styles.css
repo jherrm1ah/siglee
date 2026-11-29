@@ -613,3 +613,11 @@ s { color: var(--faint); }
   .tile2 b { font-size: 14px; }
   .samplebar__btns { width: 100%; }
 }
+.home__side .samplebar { flex-direction: column; align-items: flex-start; }
+.home__side .samplebar .grow { min-width: 0; }
+@media (max-width: 900px) {
+  .home { display: flex; flex-direction: column; }
+  .home__side { display: contents; }
+  .home__side .samplebar { order: -1; }
+}
+@media (max-width: 900px) { .home { gap: 18px; } .home__hero { display: contents; } .home__side .samplebar { margin-bottom: 4px; } }
