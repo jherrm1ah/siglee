@@ -572,7 +572,7 @@ function HomeView(p: {
           <br />
           <em>Together, we see ahead.</em>
         </h1>
-        <p className="lede">Your device studies your records. Only tiny, anonymous signals are ever shared, and the network finds what no single shop could.</p>
+        <p className="lede">Your device studies your records. Only tiny, anonymous notes are ever shared, and the network finds what no single shop could.</p>
         <div className="pulse" aria-label="Right now in the network">
           <p className="pulse__k">
             <span className="live" aria-hidden="true" /> Right now in the network
@@ -594,7 +594,7 @@ function HomeView(p: {
               </button>
             ))}
           <p className="pulse__fine">
-            {p.signals.toLocaleString()} anonymous signals from {(SAMPLE_SHOPS + p.liveShops).toLocaleString()} shops
+            {p.signals.toLocaleString()} anonymous notes from {(SAMPLE_SHOPS + p.liveShops).toLocaleString()} shops (sample network)
           </p>
         </div>
         <div className="home__engines">
@@ -800,7 +800,7 @@ function RecordsView(p: { scanNow: boolean; onScanned: () => void; shop: Shop; r
                 {f.signal &&
                   (p.sharedIds.includes(f.id) ? (
                     <span className="shared">
-                      <ICheck s={14} /> Signal shared
+                      <ICheck s={14} /> Shared with other shops
                     </span>
                   ) : (
                     <button className="textbtn textbtn--strong" onClick={() => p.onShare(f)}>
@@ -980,7 +980,7 @@ function ShareDialog({ finding: f, shop, onShare, onClose }: { finding: Finding;
               <dd>{shop.city}</dd>
             </div>
           </dl>
-          <span className="fine">Rounded to a 5-point band. No names, amounts or customers.</span>
+          <span className="fine">{/%/.test(s.band) ? "Rounded to a 5-point band. " : ""}No names, amounts or customers.</span>
         </div>
       </div>
       <div className="row2">
@@ -1139,7 +1139,7 @@ function DiscoverView({
         <button className="lead" onClick={() => onOpen(lead)}>
           <div className="lead__text">
             <Photo item={lead.item} className="photo--lead" />
-            <span className="tile__k">Collective discovery{rel.has(lead.id) ? " · affects your shop" : ""}</span>
+            <span className="tile__k">From the network{rel.has(lead.id) ? " · affects your shop" : ""}</span>
             <h2>{lead.title}</h2>
             <p>
               {lead.signals} notes · {lead.agreement.toLowerCase()} agreement · typical change {lead.band}
@@ -1334,7 +1334,7 @@ function DiscoveryDialog({ d, mine, shop, rows, onClose, onToday }: { d: Discove
       : `${cap(d.item)} is selling out on the same day in ${d.cities.length} cities. Demand is strong: preparing more on that day is likely to pay off.`;
   return (
     <Dialog label={d.title} onClose={onClose} wide>
-      <p className="eyebrow">Collective discovery</p>
+      <p className="eyebrow">From the network</p>
       <h2 className="title">{d.title}</h2>
       <div className="kpis kpis--tight">
         <div>
@@ -1353,10 +1353,10 @@ function DiscoveryDialog({ d, mine, shop, rows, onClose, onToday }: { d: Discove
       <CityBars rows={d.byCity} kind={d.kind} />
       {mineImpact && shop && <AtStake i={mineImpact} currency={shop.currency} />}
       <h3 className="h3">What this means</h3>
-      <p className="body">{meaning?.text ?? (busy ? "Gemini is reading the signals…" : fallback)}</p>
+      <p className="body">{meaning?.text ?? (busy ? "Gemini is reading the notes…" : fallback)}</p>
       <p className="by">
-        {meaning ? (meaning.where === "cloud" ? `Gemini (${CLOUD_MODEL}), in the cloud` : "Gemini Nano, on this device") : busy ? "Asking Gemini…" : "Worked out on this device"} · from signals only
-        {d.live ? ` · ${d.live} live signals` : " · sample data"}
+        {meaning ? (meaning.where === "cloud" ? `Gemini (${CLOUD_MODEL}), in the cloud` : "Gemini Nano, on this device") : busy ? "Asking Gemini…" : "Worked out on this device"} · from anonymous notes only
+        {d.live ? ` · includes ${d.live} real notes` : " · sample network"}
         {err && (
           <>
             {" · "}
@@ -1459,7 +1459,7 @@ function TodayView({ shop, rows, checks, findings, relevant, status }: { shop: S
             Your price rose <b>{c.yours}%</b> in 2 weeks. Shops in {c.market.where} see <b>{fmtBand(c.market)}</b>. That's about{" "}
             <b>{money(c.extraPerUnit, shop.currency)}</b> a unit, or <b>{money(c.extraMonth, shop.currency)} a month</b>, above the market.
           </p>
-          <small>Compared with anonymous signals only. No shop shared a price.</small>
+          <small>Compared with anonymous notes only. No shop shared a price.</small>
         </div>
       ))}
       {busy && !moves && <p className="muted">Gemini Nano is thinking on your device…</p>}

@@ -189,7 +189,7 @@ export function Explore(p: {
                 <span className={`ex__tag ${rel.has(d.id) ? "is-you" : ""}`}>{rel.has(d.id) ? "Affects your shop" : categoryLabel(categoryOf(d.item))}</span>
                 <div className="ex__body">
                   <p className="ex__k">
-                    Collective discovery · {d.signals} signals{d.live ? ` · ${d.live} live` : ""}
+                    From the network · {d.signals} notes · {d.live ? `incl. ${d.live} real` : "sample network"}
                   </p>
                   <h2>{d.title}</h2>
                   <div className="ex__bars">

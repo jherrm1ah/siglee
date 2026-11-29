@@ -293,7 +293,7 @@ export function ShopsP(p: { updates: Update[]; who: string; city: string; count:
           )}
         </article>
       ))}
-      <p className="p-fine">Siglee compares your own prices with anonymous, rounded signals from other shops. No shop ever shares its name, prices or customers.</p>
+      <p className="p-fine">Siglee compares your own prices with anonymous, rounded notes from other shops. No shop ever shares its name, prices or customers.</p>
     </div>
   );
 }

@@ -222,6 +222,9 @@ export const QUESTIONS = [
   "How can I attract more customers?",
 ];
 
+/** "Collect ₦86,000 from Mr. Bello" -> "collect ₦86,000 from Mr. Bello" (keeps names capitalised). */
+const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
 /**
  * Answers from what Siglee already knows, in plain words (on the device).
  * Returns null for questions that need general knowledge: those go to the cloud.
@@ -232,7 +235,7 @@ export function answerPlain(q: string, ctx: { name: string; happening: Update[];
   if (/what is happening|what's happening|my business|update/.test(s)) {
     const h = ctx.happening[0];
     const worry = ctx.shops.find((x) => x.tone === "amber");
-    return [h ? `${h.title}. ${h.why ?? h.body}` : "Nothing big is changing around you right now.", worry ? `Also: ${worry.title}. ${worry.todo ?? ""}` : "", ctx.ideas[0] ? `One thing you could do this week: ${ctx.ideas[0].title.toLowerCase()}.` : ""].filter(Boolean).join(" ");
+    return [h ? `${h.title}. ${h.why ?? h.body}` : "Nothing big is changing around you right now.", worry ? `Also: ${worry.title}. ${worry.todo ?? ""}` : "", ctx.ideas[0] ? `One thing you could do this week: ${lowerFirst(ctx.ideas[0].title)}.` : ""].filter(Boolean).join(" ");
   }
   if (/buying more|selling more|popular|trend/.test(s)) {
     const d = ctx.happening.filter((x) => x.tone === "good");

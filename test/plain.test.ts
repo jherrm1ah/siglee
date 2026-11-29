@@ -34,4 +34,7 @@ test("plain words: Ada's day, explained without jargon", () => {
   const ctx = { name: "Ada", happening: h, shops: sh, ideas: id, findings };
   assert.match(answerPlain("Is there anything I should be worried about?", ctx)!, /flour/);
   assert.equal(answerPlain("How can I attract more customers?", ctx), null, "general questions go to the cloud");
+  const what = answerPlain("What is happening in my business?", ctx)!;
+  assert.match(what, /Mr\. Bello/, "names keep their capitals");
+  assert.doesNotMatch(what, /mr\. bello/);
 });
