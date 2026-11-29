@@ -1040,13 +1040,13 @@ function DiscoverView({
     <div>
       <header className="pagehead">
         <div>
-          <p className="eyebrow">Discoveries</p>
-          <h1 className="title">What the network sees</h1>
-          <p className="muted">Patterns no single shop could see, from anonymous notes only.</p>
+          <p className="eyebrow">Prices</p>
+          <h1 className="title">How prices are moving</h1>
+          <p className="muted">What shops around you are paying, from anonymous notes only.</p>
         </div>
         <div className="pagehead__right">
         <button className="explore-btn" onClick={onExplore}>
-          <ICompass /> Explore
+          <ICompass /> Swipe through
         </button>
         <label className="picker">
           <IGlobe />

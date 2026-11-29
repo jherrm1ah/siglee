@@ -28,14 +28,14 @@ function byLabel(by: "device" | "nano" | "cloud" | "web", offline?: boolean): st
 
 function Pic({ item }: { item?: string }) {
   const src = item ? photoOf(item) : null;
-  if (!item) return null;
+  if (!item || !src) return null;
   const go = (e: RME) => {
     e.stopPropagation();
     openProduct(item);
   };
   return (
     <button type="button" className="p-picbtn" onClick={go} aria-label={`Ask about ${item}`}>
-      {src ? <img className="p-pic" src={src} alt="" loading="lazy" /> : <span className="p-pic p-pic--none">{item.charAt(0).toUpperCase()}</span>}
+      <img className="p-pic" src={src} alt="" loading="lazy" />
     </button>
   );
 }
@@ -49,8 +49,17 @@ export function greeting(d = new Date()): string {
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
-function Net({ n, item }: { n: Network | null; item?: string }) {
+function Net({ n, item, compact = false }: { n: Network | null; item?: string; compact?: boolean }) {
   if (!n || !item) return null;
+  if (compact)
+    return (
+      <p className="p-netline">
+        <span className="p-netline__dot" />
+        {n.notes} notes from {n.cities} {n.cities === 1 ? "city" : "cities"}
+        {n.rising ? ` · ${n.rising} saw ${item.match(/bread|plate/) ? "it sell out" : "higher prices"}` : ""}
+        <span className="p-netline__tag">{n.live ? `incl. ${n.live} real` : "sample network"}</span>
+      </p>
+    );
   return (
     <div className="p-net">
       <span className="p-net__k">From the network</span>
@@ -201,7 +210,7 @@ export function HappeningP(p: { net: (item?: string) => Network | null; updates:
   return (
     <div className="p-page p-page--chat">
       <h1 className="p-h1">What's happening?</h1>
-      <p className="p-sub">Changes around your business, in plain words. From a sample network, plus real notes shared from the app.</p>
+      <p className="p-sub">Changes around your business, in plain words.</p>
       <div className="p-links">
         <button className="p-chip" onClick={p.onSwipe}>
           Swipe through them
@@ -217,7 +226,7 @@ export function HappeningP(p: { net: (item?: string) => Network | null; updates:
             <Tag u={u} />
             <h3 className={u.item ? "p-tap" : ""} onClick={() => u.item && openProduct(u.item)}>{u.title}</h3>
             <p>{u.body}</p>
-            <Net n={p.net(u.item)} item={u.item} />
+            <Net n={p.net(u.item)} item={u.item} compact />
             {u.why && <p className="p-mine">{u.why}</p>}
             {u.todo && (
               <p className="p-todo">
@@ -323,7 +332,7 @@ export function IdeasP(p: { ideas: Idea[]; findings: Finding[]; shop: Shop; stat
               <ICheck s={14} /> {done.includes(i.id) ? "Done" : "Mark as done"}
             </button>
             {i.id.startsWith("credit") && (
-              <button className="p-link" onClick={() => void write()}>
+              <button className="p-pill" onClick={() => void write()}>
                 Write the reminder for me
               </button>
             )}
