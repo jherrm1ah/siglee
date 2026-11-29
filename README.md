@@ -9,7 +9,7 @@ only thing ever shared is a tiny, anonymous, rounded signal.
 
 Built with **Firebase AI Logic** hybrid inference, **Firebase App Check** and **Cloud Firestore**.
 
-![Siglee: what the network sees](docs/screen-discoveries.png)
+![Siglee](docs/cover.png)
 
 ## For judges: try it in 2 minutes
 
@@ -73,9 +73,11 @@ added live.
 
 ## Screens
 
-| Home | My records | Today | Phone |
-| --- | --- | --- | --- |
-| ![Home](docs/screen-home.png) | ![My records](docs/screen-records.png) | ![Today](docs/screen-today.png) | ![Phone](docs/screen-phone.png) |
+| Home | What's happening |
+| --- | --- |
+| ![Home](docs/gallery/1-home.png) | ![What's happening](docs/gallery/2-whats-happening.png) |
+| ![Shops like yours](docs/gallery/3-shops-like-yours.png) | ![Ideas](docs/gallery/4-ideas.png) |
+| ![Tap any product](docs/gallery/5-tap-any-product.png) | ![Ask Siglee](docs/gallery/6-ask-siglee.png) |
 
 ## Run it
 

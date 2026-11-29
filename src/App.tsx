@@ -1200,7 +1200,7 @@ function LedgerDialog({ onClose }: { onClose: () => void }) {
         </div>
         <div>
           <b>{t.onDevice}</b>
-          <small>AI tasks done on the device</small>
+          <small>tasks done on the device</small>
         </div>
       </div>
       {entries.length === 0 ? (

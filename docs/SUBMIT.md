@@ -128,7 +128,7 @@ https://github.com/jherrm1ah/siglee
 
 Thumbnail (Devpost's main project image): docs/cover.png (github.com/jherrm1ah/siglee/blob/main/docs/cover.png, tap Download).
 
-Image gallery: upload docs/how-it-works.png FIRST (github.com/jherrm1ah/siglee/blob/main/docs/how-it-works.png, tap Download), then the screenshots from this chat (Home, What's happening, Shops like yours, Ideas, Ask Siglee).
+Image gallery: upload docs/how-it-works.png FIRST (github.com/jherrm1ah/siglee/blob/main/docs/how-it-works.png, tap Download), then the 8 images in docs/gallery, in order (github.com/jherrm1ah/siglee/tree/main/docs/gallery: open each, tap Download).
 
 Demo video URL: your YouTube link (Public, under 3 minutes).
 
