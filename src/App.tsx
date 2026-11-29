@@ -213,7 +213,7 @@ export function App() {
         <Brand />
         <nav className="side__nav" aria-label="Siglee">
           {NAV.map(([k, label, icon]) => (
-            <button key={k} className={`side__link ${tab === k ? "is-on" : ""}`} aria-current={tab === k} onClick={() => setTab(k)}>
+            <button key={k} className={`side__link ${tab === k ? "is-on" : ""}`} aria-current={tab === k} onClick={() => (setTab(k), k === "discover" && setExplore(true))}>
               {icon}
               {label}
               {k === "records" && findings.length > 0 && <span className="count">{findings.length}</span>}
@@ -284,7 +284,7 @@ export function App() {
         </main>
         <nav className="tabs" aria-label="Siglee">
           {NAV.map(([k, label, icon]) => (
-            <button key={k} className={`tab ${tab === k ? "is-on" : ""}`} aria-current={tab === k} onClick={() => setTab(k)}>
+            <button key={k} className={`tab ${tab === k ? "is-on" : ""}`} aria-current={tab === k} onClick={() => (setTab(k), k === "discover" && setExplore(true))}>
               {icon}
               <span>{label}</span>
             </button>
