@@ -59,7 +59,7 @@ Tap any product: a panel opens with what Siglee knows about it and a chat at the
 
 Ask Siglee: questions like "Is there anything I should be worried about?" or "What products are people buying more?". Questions about your own shop are answered on your device; general questions go to Gemini in the cloud with anonymous numbers only. With no internet, Gemini Nano answers on the device instead, so Siglee keeps working in a market with bad network.
 
-Every update shows the network behind it: "122 notes from shops in 11 cities, 50 saw higher prices. No shop's records were shared." After scanning a receipt, Siglee compares each line with what you paid last time ("₦1,700 more than last time: review your selling price").
+Home also counts, live, what ran on the device, what was sent out and how many records were shared (always 0). Every update shows the network behind it: "122 notes from shops in 11 cities, 50 saw higher prices. No shop's records were shared." After scanning a receipt, Siglee compares each line with what you paid last time ("₦1,700 more than last time: review your selling price").
 
 How it stays private: your records (sales, costs, customers) never leave your device. When something changes, your device can share a tiny note: the item, a rounded change like +20 to 25%, and your city. Never your name, prices or customers. A city only appears once at least 5 shops have shared, so nobody can be singled out. "What left this device" shows every byte that was ever sent.
 
@@ -126,6 +126,8 @@ https://siglee-seven.vercel.app
 https://github.com/jherrm1ah/siglee
 ```
 
+Thumbnail (Devpost's main project image): docs/cover.png (github.com/jherrm1ah/siglee/blob/main/docs/cover.png, tap Download).
+
 Image gallery: upload docs/how-it-works.png FIRST (github.com/jherrm1ah/siglee/blob/main/docs/how-it-works.png, tap Download), then the screenshots from this chat (Home, What's happening, Shops like yours, Ideas, Ask Siglee).
 
 Demo video URL: your YouTube link (Public, under 3 minutes).
@@ -189,7 +191,18 @@ Code: https://github.com/jherrm1ah/siglee
 
 ---
 
-## 5. Video script (record your screen in Chrome, 2 min 30 s)
+## 5. Before you press record (5 minutes, avoids a bad take)
+
+1. Desktop Google Chrome, VPN OFF, no other tabs or bookmarks bar showing personal things.
+2. chrome://on-device-internals: Gemini Nano should show as ready. If not, record anyway: answers will say "Worked out on this device".
+3. Open siglee-seven.vercel.app in a fresh Incognito window (Ctrl + Shift + N) so you start from the splash screen.
+4. Do one practice run of every step in the script without recording. If the cloud answer fails, send a screenshot before recording.
+5. Zoom Chrome to 110% (Ctrl and +) so text is readable in the video. Close notifications (WhatsApp, Windows).
+6. Record. Watch it once before uploading. Keep it under 3 minutes.
+
+---
+
+## 6. Video script (record your screen in Chrome, 2 min 30 s)
 
 Open the live app on your PC in Google Chrome. Record the screen with OBS or Win + Alt + R. Speak slowly.
 

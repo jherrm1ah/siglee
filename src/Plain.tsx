@@ -9,6 +9,7 @@ import { facts as recordFacts, summary as recordSummary } from "./ask";
 import type { Discovery } from "./collective";
 import { answerPlain, QUESTIONS, type Idea, type Network, type Pulse, type Update } from "./plain";
 import { photoOf } from "./products";
+import { ledger, LEDGER_EVENT, record, totals } from "./ledger";
 import type { Row } from "./records";
 import type { Shop } from "./shops";
 import { ICheck, IChevron, ICloud, ICompass, IDevice, IStore } from "./icons";
@@ -92,6 +93,7 @@ export function HomeP(p: {
   onScan: () => void;
   onResearch: () => void;
   tour?: ReactNode;
+  onLedger: () => void;
 }) {
   const P = p.pulse;
   return (
@@ -117,6 +119,8 @@ export function HomeP(p: {
           );
         })}
       </div>
+
+      <HybridStrip onOpen={p.onLedger} />
 
       {p.top && (
         <section className="p-card p-card--hero">
@@ -397,6 +401,7 @@ export function AskP(p: {
           const summary = `${recordSummary(recordFacts(p.rows), p.shop.currency)}\nWhat Siglee found: ${local}`;
           nano = await askOnDevice(`${text} Answer in simple, friendly English, as a helpful business assistant.`, summary).catch(() => "");
         }
+        if (!nano) record("device", "Answered a question about your shop, on this device");
         reply = { who: "siglee", text: nano || local, by: nano ? "nano" : "device" };
       } else {
         const stats = p.discoveries
@@ -530,6 +535,7 @@ export function ProductSheet(p: { net: Network | null; item: string; shop: Shop 
       if (mine && local()) {
         let nano = "";
         if (p.status === "available") nano = await askOnDevice(`${text} Answer in simple, friendly English.`, `About ${p.item}: ${local()}`).catch(() => "");
+        if (!nano) record("device", `Answered a question about ${p.item}, on this device`);
         setMsgs((m) => [...m, { who: "siglee", text: nano || local(), by: nano ? "nano" : "device" }]);
       } else {
         const r = navigator.onLine ? await within(marketResearch(p.item, city, country, research ? undefined : text), 30000).catch(() => null) : null;
@@ -683,5 +689,30 @@ export function TryThis(p: { onProduct: () => void; onAsk: () => void; onLedger:
         ))}
       </ol>
     </section>
+  );
+}
+
+/* ---------------- Hybrid AI, live: what ran here and what went out ---------------- */
+
+function HybridStrip({ onOpen }: { onOpen: () => void }) {
+  const [t, setT] = useState(() => totals(ledger()));
+  useEffect(() => {
+    const up = () => setT(totals(ledger()));
+    addEventListener(LEDGER_EVENT, up);
+    return () => removeEventListener(LEDGER_EVENT, up);
+  }, []);
+  return (
+    <button className="p-hybrid" onClick={onOpen} aria-label="What left this device">
+      <span>
+        <IDevice s={14} /> <b>{t.onDevice}</b> on this device
+      </span>
+      <span>
+        <ICloud s={14} /> <b>{t.sent}</b> sent{t.bytes ? ` (${t.bytes < 1024 ? `${t.bytes} B` : `${(t.bytes / 1024).toFixed(1)} KB`})` : ""}
+      </span>
+      <span className="p-hybrid__zero">
+        <b>0</b> records shared
+      </span>
+      <IChevron />
+    </button>
   );
 }

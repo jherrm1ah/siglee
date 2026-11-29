@@ -822,3 +822,12 @@ body { background: var(--page); }
 .p-pill { height: 34px; padding: 0 14px; border-radius: 999px; background: var(--green); color: #fff; font-size: 13.5px; font-weight: 650; }
 .p-pill:hover { filter: brightness(1.05); }
 .ps__sugg { flex-wrap: wrap; overflow: visible; }
+
+/* Hybrid AI, live */
+.p-hybrid { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding: 10px 14px; border-radius: 14px; background: transparent; box-shadow: inset 0 0 0 1px var(--line2); font-size: 13px; color: var(--muted); text-align: left; }
+.p-hybrid span { display: inline-flex; align-items: center; gap: 5px; }
+.p-hybrid b { color: var(--text); font-weight: 700; }
+.p-hybrid__zero b { color: var(--green-d); }
+.p-hybrid > svg { margin-left: auto; color: var(--muted); }
+.p-hybrid:hover { background: var(--raised); }
+.p-hybrid { flex-wrap: nowrap; overflow: hidden; } .p-hybrid span { white-space: nowrap; } @media (max-width: 400px) { .p-hybrid { gap: 10px; font-size: 12.5px; } }

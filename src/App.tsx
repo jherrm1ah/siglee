@@ -15,7 +15,7 @@ import { feed } from "./feed";
 import { Explore } from "./Explore";
 import { impact, type Impact } from "./impact";
 import { fairCheck, fmtBand, type FairCheck } from "./price";
-import { ledger, LEDGER_EVENT, totals, type LedgerEntry } from "./ledger";
+import { ledger, LEDGER_EVENT, record, totals, type LedgerEntry } from "./ledger";
 import { CityBars, Sparkline } from "./charts";
 import {
   IArrowDown,
@@ -150,6 +150,14 @@ export function App() {
 
   const currency = shop?.currency ?? "₦";
   const findings = useMemo(() => analyze(rows, { currency }), [rows, currency]);
+  // Reading the records is real on-device work: count it once per shop per visit.
+  const readOnce = useRef("");
+  useEffect(() => {
+    const k = `${shop?.name ?? ""}:${rows.length}`;
+    if (!shop || !rows.length || readOnce.current === k) return;
+    readOnce.current = k;
+    record("device", `Read ${rows.length} record lines and found ${findings.length} things, on this device`);
+  }, [shop, rows.length, findings.length]);
   const signals = useMemo(() => [...sampleSignals(Date.now()), ...live], [live]);
   const discoveries = useMemo(() => discover(signals), [signals]);
   const checks = useMemo(
@@ -320,6 +328,7 @@ export function App() {
                   net={netOf}
                   onScan={() => (setScanNow(true), setTab("records"))}
                   onResearch={() => openProduct(pTop?.item ?? "tomato")}
+                  onLedger={() => setShowLedger(true)}
                   onGo={(t) => setTab(t)}
                 />
               </>
