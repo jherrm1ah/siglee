@@ -5,7 +5,7 @@ import { CITIES, countriesWithSignals, discover, localPrices, MIN_CROWD, sampleS
 import { answerWithoutAI, facts as recordFacts, QUESTIONS, summary as recordSummary } from "./ask";
 import { CATEGORIES, categoryLabel, categoryOf, type CategoryId } from "./catalog";
 import { photoOf } from "./products";
-import { AskP, HappeningP, HomeP, IdeasP, ShopsP } from "./Plain";
+import { AskP, HappeningP, HomeP, IdeasP, openProduct, ProductSheet, ShopsP } from "./Plain";
 import { happening as plainHappening, headline as plainHeadline, ideas as plainIdeas, SELLERS, shopsLikeYours } from "./plain";
 import { movesWithoutAI } from "./moves";
 import { parseCsv, type Row } from "./records";
@@ -179,6 +179,12 @@ export function App() {
     return Math.max(0, ...n.values());
   })();
   const [askInitial, setAskInitial] = useState<string | undefined>(undefined);
+  const [product, setProduct] = useState<string | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setProduct(String((e as CustomEvent).detail));
+    addEventListener("siglee:product", on);
+    return () => removeEventListener("siglee:product", on);
+  }, []);
   const askAbout = (q: string) => {
     setAskInitial(q);
     setTab("ask");
@@ -368,6 +374,15 @@ export function App() {
         />
       )}
       {showLedger && <LedgerDialog onClose={() => setShowLedger(false)} />}
+      {product && (
+        <ProductSheet
+          item={product}
+          shop={shop}
+          status={status}
+          known={[...pHappening, ...pShops].filter((u) => u.item === product)}
+          onClose={() => setProduct(null)}
+        />
+      )}
       {explore && <Explore discoveries={discoveries} relevant={relevant} shop={shop} rows={rows} findings={findings} checks={checks} status={status} onClose={() => setExplore(false)} />}
       {splash && (
         <Splash
@@ -1033,7 +1048,7 @@ function DiscoverView({
         ) : (
           <div className="near__table" role="table" aria-label="Price changes by city">
             {prices.map((p) => (
-              <div className="near__row" role="row" key={p.item}>
+              <div className="near__row near__row--tap" role="row" key={p.item} onClick={() => openProduct(p.item)}>
                 <span className="near__item" role="cell">
                   {photoOf(p.item) ? <Photo item={p.item} /> : <span className={`glyph glyph--${p.cities[0]!.mid >= 10 ? "warn" : "good"}`}>{p.cities[0]!.mid >= 10 ? <ITrend /> : <IFlat />}</span>}
                   <span className="near__name">

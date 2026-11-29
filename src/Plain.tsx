@@ -2,8 +2,8 @@
  * The five main screens, in plain words: Home, What's happening?, Shops like
  * yours, Ideas, and Ask Siglee.
  */
-import { useEffect, useRef, useState } from "react";
-import { askCloud, askOnDevice, reminderOnDevice, type DeviceStatus } from "./ai";
+import { useEffect, useRef, useState, type MouseEvent as RME } from "react";
+import { askCloud, askOnDevice, marketResearch, reminderOnDevice, type DeviceStatus } from "./ai";
 import { money, type Finding } from "./analyze";
 import { facts as recordFacts, summary as recordSummary } from "./ask";
 import type { Discovery } from "./collective";
@@ -18,7 +18,15 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 function Pic({ item }: { item?: string }) {
   const src = item ? photoOf(item) : null;
   if (!item) return null;
-  return src ? <img className="p-pic" src={src} alt="" loading="lazy" /> : <span className="p-pic p-pic--none">{item.charAt(0).toUpperCase()}</span>;
+  const go = (e: RME) => {
+    e.stopPropagation();
+    openProduct(item);
+  };
+  return (
+    <button type="button" className="p-picbtn" onClick={go} aria-label={`Ask about ${item}`}>
+      {src ? <img className="p-pic" src={src} alt="" loading="lazy" /> : <span className="p-pic p-pic--none">{item.charAt(0).toUpperCase()}</span>}
+    </button>
+  );
 }
 
 function Tag({ u }: { u: { tag: string; tone: string } }) {
@@ -141,7 +149,7 @@ export function HappeningP(p: { updates: Update[]; city: string; onSwipe: () => 
           <Pic item={u.item} />
           <div className="grow">
             <Tag u={u} />
-            <h3>{u.title}</h3>
+            <h3 className={u.item ? "p-tap" : ""} onClick={() => u.item && openProduct(u.item)}>{u.title}</h3>
             <p>{u.body}</p>
             {u.why && <p className="p-mine">{u.why}</p>}
             {u.todo && (
@@ -150,8 +158,8 @@ export function HappeningP(p: { updates: Update[]; city: string; onSwipe: () => 
               </p>
             )}
             <div className="p-acts">
-              <button className="p-link" onClick={() => p.onAsk(`Tell me more about ${u.item ?? "this"}: ${u.title}`)}>
-                Ask about this
+              <button className="p-link" onClick={() => (u.item ? openProduct(u.item) : p.onAsk(u.title))}>
+                Ask about {u.item ?? "this"}
               </button>
               {u.discovery && (
                 <button className="p-link" onClick={() => p.onOpen(u.discovery!)}>
@@ -385,3 +393,146 @@ export function AskP(p: {
 }
 
 export { cap };
+
+/* ---------------- Tap any product: what Siglee knows, plus a chat with market research ---------------- */
+
+export const openProduct = (item: string) => dispatchEvent(new CustomEvent("siglee:product", { detail: item }));
+
+interface PMsg {
+  who: "me" | "siglee";
+  text: string;
+  by?: "device" | "nano" | "cloud" | "web";
+  sources?: { title: string; uri: string }[];
+}
+
+export function ProductSheet(p: { item: string; shop: Shop | null; status: DeviceStatus; known: Update[]; onClose: () => void }) {
+  const name = cap(p.item);
+  const [msgs, setMsgs] = useState<PMsg[]>([]);
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+  const city = p.shop?.city ?? "Lagos";
+  const country = p.shop?.country ?? "Nigeria";
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && p.onClose();
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [p]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [msgs, busy]);
+
+  const local = () =>
+    p.known.length
+      ? p.known.map((u) => [u.title + ".", u.why, u.todo ? `What you can do: ${u.todo}` : ""].filter(Boolean).join(" ")).join(" ")
+      : "";
+
+  const ask = async (question: string, research = false) => {
+    const text = question.trim();
+    if (!text || busy) return;
+    setQ("");
+    setMsgs((m) => [...m, { who: "me", text }]);
+    setBusy(true);
+    try {
+      const mine = /\b(my|i|me|should i|for me|my shop)\b/i.test(text) && !research;
+      if (mine && local()) {
+        let nano = "";
+        if (p.status === "available") nano = await askOnDevice(`${text} Answer in simple, friendly English.`, `About ${p.item}: ${local()}`).catch(() => "");
+        setMsgs((m) => [...m, { who: "siglee", text: nano || local(), by: nano ? "nano" : "device" }]);
+      } else {
+        const r = await marketResearch(p.item, city, country, research ? undefined : text).catch(() => null);
+        setMsgs((m) => [
+          ...m,
+          r
+            ? { who: "siglee", text: r.text, by: "web", sources: r.sources }
+            : { who: "siglee", text: local() || `I couldn't reach the internet for ${p.item} right now. Try again in a moment.`, by: "device" },
+        ]);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const suggestions = [`Do market research on ${p.item}`, `Should I buy more ${p.item} now?`, `What price should I sell ${p.item} at?`, `Where can I buy ${p.item} cheaper?`];
+
+  return (
+    <div className="ps" role="dialog" aria-modal="true" aria-label={name} onClick={(e) => e.target === e.currentTarget && p.onClose()}>
+      <div className="ps__panel">
+        <header className="ps__head">
+          <Pic item={p.item} />
+          <div className="grow">
+            <b>{name}</b>
+            <small>
+              Around {city} · ask anything
+            </small>
+          </div>
+          <button className="ps__x" onClick={p.onClose} aria-label="Close">
+            ×
+          </button>
+        </header>
+        <div className="ps__body">
+          {p.known.length > 0 && (
+            <div className="ps__known">
+              <p className="p-k">What Siglee knows</p>
+              {p.known.map((u) => (
+                <div key={u.id} className="ps__fact">
+                  <Tag u={u} />
+                  <b>{u.title}</b>
+                  {u.todo && <small>{u.todo}</small>}
+                </div>
+              ))}
+            </div>
+          )}
+          {msgs.map((m, i) => (
+            <div key={i} className={`p-msg p-msg--${m.who}`}>
+              <p>{m.text}</p>
+              {m.sources && m.sources.length > 0 && (
+                <div className="ps__src">
+                  {m.sources.map((s) => (
+                    <a key={s.uri} href={s.uri} target="_blank" rel="noreferrer">
+                      {s.title}
+                    </a>
+                  ))}
+                </div>
+              )}
+              {m.by && (
+                <small className={`p-by p-by--${m.by === "web" ? "cloud" : m.by}`}>
+                  {m.by === "web" || m.by === "cloud" ? <ICloud s={12} /> : <IDevice s={12} />}
+                  {m.by === "web" ? "Gemini with Google Search · only the product and city were sent" : m.by === "nano" ? "Gemini Nano · on your device" : "Worked out on your device"}
+                </small>
+              )}
+            </div>
+          ))}
+          {busy && <div className="p-msg p-msg--siglee p-msg--busy">Looking into it…</div>}
+          <div ref={end} />
+        </div>
+        <div className="ps__foot">
+          {msgs.length === 0 && (
+            <div className="ps__sugg">
+              <button className="p-chip ps__research" onClick={() => void ask(`Do market research on ${p.item}`, true)} disabled={busy}>
+                <ICompass s={14} /> Market research
+              </button>
+              {suggestions.slice(1).map((s) => (
+                <button key={s} className="p-chip" onClick={() => void ask(s)} disabled={busy}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+          <form
+            className="ps__bar"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void ask(q);
+            }}
+          >
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Ask about ${p.item}…`} aria-label={`Ask about ${p.item}`} autoFocus />
+            <button aria-label="Ask" disabled={busy || !q.trim()}>
+              <IChevron />
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}

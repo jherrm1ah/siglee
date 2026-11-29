@@ -55,6 +55,8 @@ Shops like yours: how you compare with similar shops around you, with no names e
 
 Ideas: practical ways to earn more or lose less: collect money owed to you (Siglee writes the polite reminder, ready for WhatsApp), raise a price that no longer covers your costs, make more of what sells out, buy early before prices rise. Never a guarantee: "worth trying", "worth exploring".
 
+Tap any product: a panel opens with what Siglee knows about it and a chat at the bottom. Ask "Should I buy more now?" (answered on your device from your own records) or tap Market research: Gemini in the cloud searches the web (Google Search grounding) for prices, demand and what to do, with sources. Only the product and city are sent, never your records.
+
 Ask Siglee: questions like "Is there anything I should be worried about?" or "What products are people buying more?". Questions about your own shop are answered on your device; general questions go to Gemini in the cloud with anonymous numbers only.
 
 How it stays private: your records (sales, costs, customers) never leave your device. When something changes, your device can share a tiny note: the item, a rounded change like +20 to 25%, and your city. Never your name, prices or customers. A city only appears once at least 5 shops have shared, so nobody can be singled out. "What left this device" shows every byte that was ever sent.
@@ -64,6 +66,7 @@ How it stays private: your records (sales, costs, customers) never leave your de
 Firebase AI Logic hybrid inference, with Gemini Nano on the device and Gemini in the cloud:
 - ONLY_ON_DEVICE (Gemini Nano) for everything that touches private records: answering questions about your shop, writing reminders, reading receipt photos, and turning findings into today's advice.
 - PREFER_IN_CLOUD (Gemini) only for general questions and for explaining patterns across many shops, from anonymous statistics.
+- Gemini with Google Search grounding for market research on any product, sending only the product and city, with sources shown.
 - A deterministic engine on the device finds the numbers (costs, margins, debts, sell-outs, double charges) so the money figures are always right; the AI explains them.
 - Cloud Firestore stores only the anonymous notes, with security rules that accept those fields and nothing else; real-time listeners show new notes as they arrive.
 - Firebase App Check with reCAPTCHA Enterprise protects every call.
@@ -152,8 +155,9 @@ No account, sign-up or payment. Open https://siglee-seven.vercel.app in desktop 
 2. What's happening?: changes around the business in plain words. Tap "Swipe through them" for the full-screen view.
 3. Shops like yours: the flour supplier is charging more than other shops pay; tomato is normal.
 4. Ideas: tap "Write the reminder for me" on the Mr. Bello idea.
-5. Ask: tap "Is there anything I should be worried about?" (answered on the device) and "How can I attract more customers?" (Gemini in the cloud).
-6. Sidebar or top-right letter: "What left this device" shows every byte sent.
+5. Tap any product photo (for example the tomatoes): ask "Should I buy more tomato now?", then tap Market research for a web search with sources.
+6. Ask: tap "Is there anything I should be worried about?" (answered on the device) and "How can I attract more customers?" (Gemini in the cloud).
+7. Sidebar: "What left this device" shows every byte sent.
 
 For Gemini Nano on the device, use Chrome with the on-device model available (chrome://on-device-internals). Without it, Siglee still works: on-device rules answer instead, and the cloud explains general questions.
 ```
@@ -194,7 +198,8 @@ Open the live app on your PC in Google Chrome. Record the screen with OBS or Win
 | 0:50 | Tap What's happening? then Swipe through them, swipe twice, close | "Here's everything changing around her business: prices rising, what people are buying more. Simple words, and what she can do." |
 | 1:15 | Tap Shops like yours | "She can see how she compares with shops like hers. No names, ever. Her flour supplier raised prices nineteen percent, while other shops saw almost nothing. Worth checking." |
 | 1:35 | Tap Ideas, then Write the reminder for me | "Ideas to earn more: collect money she's owed, with a polite reminder ready for WhatsApp, written on her device." |
-| 1:55 | Tap Ask, then Is there anything I should be worried about?, then How can I attract more customers? | "And she can just ask. Questions about her shop are answered on her device. General questions go to Gemini in the cloud, with anonymous numbers only." |
+| 1:45 | Tap the tomato photo, then Market research | "Tap any product and ask about it. Market research searches the web for prices and demand, with sources. Only the product and city are sent." |
+| 2:00 | Tap Ask, then Is there anything I should be worried about?, then How can I attract more customers? | "And she can just ask. Questions about her shop are answered on her device. General questions go to Gemini in the cloud, with anonymous numbers only." |
 | 2:15 | Open What left this device | "Every byte that ever left her device is right here. Siglee: intelligence for everyday businesses. Built with Firebase AI Logic, Gemini Nano and Gemini." |
 
 Upload to YouTube as Public, not made for kids, then paste the link into Devpost.

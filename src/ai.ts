@@ -241,3 +241,34 @@ export async function askCloud(question: string, stats: string): Promise<Meaning
   return { text: res.response.text().trim(), where };
 }
 
+
+/* ---------------- Market research: Gemini in the cloud with Google Search ---------------- */
+
+export interface Research {
+  text: string;
+  sources: { title: string; uri: string }[];
+}
+
+let researcher: GenerativeModel | null = null;
+
+/** Researches a product's market on the web. Only the product, city and question are sent: never the shop's records. */
+export async function marketResearch(item: string, city: string, country: string, question?: string): Promise<Research> {
+  const a = ai();
+  if (!a) throw new Error("not configured");
+  if (!researcher) researcher = getGenerativeModel(a, { model: CLOUD_MODEL, systemInstruction: SYSTEM, tools: [{ googleSearch: {} }] } as Parameters<typeof getGenerativeModel>[1]);
+  const prompt =
+    `Do quick market research for a small business owner in ${city}, ${country} about: ${item}.` +
+    (question ? ` Their question: ${question}.` : "") +
+    ` Use recent information from the web. Answer in simple, friendly English with no jargon, in 4 short parts with these headings: What's happening, Prices, What customers want, What you could do. Keep it under 180 words. Say "likely" where you are not sure.`;
+  const res = await researcher.generateContent(prompt);
+  const r = res.response;
+  type Chunk = { web?: { uri?: string; title?: string } };
+  const meta = r.candidates?.[0]?.groundingMetadata as { groundingChunks?: Chunk[] } | undefined;
+  const sources = (meta?.groundingChunks ?? [])
+    .map((c) => ({ title: c.web?.title ?? c.web?.uri ?? "", uri: c.web?.uri ?? "" }))
+    .filter((s) => s.uri)
+    .filter((s, i, all) => all.findIndex((x) => x.uri === s.uri) === i)
+    .slice(0, 5);
+  record("cloud", `Market research on ${item} (Gemini with Google Search)`, `${item} | ${city}, ${country}${question ? ` | ${question}` : ""}`);
+  return { text: r.text().trim(), sources };
+}

@@ -720,3 +720,36 @@ body { background: var(--page); }
   .p-hero h2 { font-size: 19px; }
 }
 .view > .samplebar { max-width: 720px; margin-left: auto; margin-right: auto; }
+
+/* Tap any product: panel with what Siglee knows and a chat (market research) */
+.p-picbtn { padding: 0; border-radius: 14px; flex-shrink: 0; line-height: 0; }
+.p-picbtn:hover .p-pic { box-shadow: 0 0 0 2px var(--green); }
+.p-tap { cursor: pointer; }
+.p-tap:hover { color: var(--green-d); }
+.near__row--tap { cursor: pointer; }
+.near__row--tap:hover { background: var(--surface); }
+.ps { position: fixed; inset: 0; z-index: 80; display: grid; align-items: end; justify-items: center; background: rgba(20, 26, 23, 0.4); backdrop-filter: blur(4px); animation: fade 200ms ease both; }
+.ps__panel { width: 100%; max-width: 560px; height: min(86dvh, 760px); display: flex; flex-direction: column; background: var(--page); border-radius: 26px 26px 0 0; box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.25); animation: sheet 320ms var(--ease) both; }
+@media (min-width: 700px) { .ps { align-items: center; } .ps__panel { border-radius: 26px; } }
+.ps__head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); background: #fff; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.ps__head .grow { display: grid; gap: 1px; }
+.ps__head b { font-size: 19px; font-weight: 750; letter-spacing: -0.02em; }
+.ps__head small { font-size: 12.5px; color: var(--muted); }
+.ps__x { width: 38px; height: 38px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line2); font-size: 22px; line-height: 1; color: var(--text); }
+.ps__body { flex: 1; overflow-y: auto; padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
+.ps__known { display: grid; gap: 8px; padding: 14px; border-radius: 18px; background: #fff; box-shadow: var(--shadow-sm); }
+.ps__fact { display: grid; gap: 3px; }
+.ps__fact + .ps__fact { border-top: 1px solid var(--line); padding-top: 8px; }
+.ps__fact b { font-size: 15px; font-weight: 700; }
+.ps__fact small { font-size: 13px; color: var(--muted); line-height: 1.45; }
+.ps__src { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ps__src a { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line2); color: var(--text); text-decoration: none; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps__foot { padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; display: grid; gap: 10px; }
+.ps__sugg { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.ps__sugg::-webkit-scrollbar { display: none; }
+.ps__sugg .p-chip { flex-shrink: 0; white-space: nowrap; }
+.ps__research { display: inline-flex; align-items: center; gap: 6px; background: var(--green) !important; color: #fff !important; box-shadow: none !important; }
+.ps__bar { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 6px 0 16px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line2); }
+.ps__bar input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 15px; color: var(--text); }
+.ps__bar button { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #fff; transform: rotate(-90deg); }
+.ps__bar button:disabled { opacity: 0.4; }
