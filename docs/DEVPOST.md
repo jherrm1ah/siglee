@@ -87,7 +87,7 @@ sharing safely is what lets small businesses see what only big companies could s
 firebase, firebase-ai-logic, gemini-nano, gemini, chrome-built-in-ai, firebase-app-check, cloud-firestore, recaptcha, react, typescript, vite
 
 ## Links
-- Try it: PASTE THE SIGLEE VERCEL LINK HERE (no account, no payment)
+- Try it: https://siglee-seven.vercel.app (no account, no payment)
 - Code: https://github.com/jherrm1ah/siglee
 
 ## Note for judges

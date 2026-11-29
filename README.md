@@ -1,6 +1,6 @@
 # Siglee: share signals, never secrets
 
-**#BuildHybridAI 2026 entry.** Every shop discovers privately on its own device. Together, they see what none could alone.
+**#BuildHybridAI 2026 entry.** **Live:** https://siglee-seven.vercel.app (no account, no payment). Every shop discovers privately on its own device. Together, they see what none could alone.
 
 Small businesses learn about market changes last, alone, and after the money is gone. Their records hold answers they
 have no time to read, and they can't compare notes without exposing their books. Siglee gives every shop a private
@@ -16,7 +16,7 @@ Built with **Firebase AI Logic** hybrid inference, **Firebase App Check** and **
 No account, no payment. On the first screen, tap **Continue without an account** (Google and email sign-in are
 marked *coming soon*: they will let a shop use Siglee on more than one device).
 
-1. Open the app in **desktop Chrome** (for Gemini Nano on the device, click **Get Gemini Nano** on Home if offered).
+1. Open https://siglee-seven.vercel.app in **desktop Chrome** (for Gemini Nano on the device, click **Get Gemini Nano** on Home if offered).
    Without Gemini Nano, everything still works: findings are worked out on the device, and the cloud explains discoveries.
 2. Tap **Ada's Kitchen** (a sample food stall in Lagos). Under **My records**, see what was found without asking:
    an unpaid debt, a shrinking margin, bread selling out on Fridays, tomato costs up 23%, a double charge.
