@@ -15,6 +15,17 @@ import { ICheck, IChevron, ICloud, ICompass, IDevice, IStore } from "./icons";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+const within = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
+
+/** Where an answer ran, in plain words. */
+function byLabel(by: "device" | "nano" | "cloud" | "web", offline?: boolean): string {
+  const off = offline ? " · the cloud couldn't be reached" : "";
+  if (by === "cloud") return "Answered by Gemini in the cloud · only anonymous numbers were sent";
+  if (by === "web") return "Gemini with Google Search · only the product and city were sent";
+  if (by === "nano") return `Answered on this device by Gemini Nano${off}`;
+  return `Worked out on this device${off}`;
+}
+
 function Pic({ item }: { item?: string }) {
   const src = item ? photoOf(item) : null;
   if (!item) return null;
@@ -342,6 +353,7 @@ interface Msg {
   who: "me" | "siglee";
   text: string;
   by?: "device" | "nano" | "cloud";
+  offline?: boolean;
 }
 
 export function AskP(p: {
@@ -380,10 +392,24 @@ export function AskP(p: {
           .slice(0, 6)
           .map((d) => `${d.item}: ${d.kind === "cost" ? `cost ${d.band}` : "selling out"} in ${d.cities.join(", ")}`)
           .join(". ");
-        const m = await askCloud(`${text} (For a small ${p.shop.city} business. Answer in simple, friendly English, no jargon, 3 short sentences.)`, stats).catch(() => null);
-        reply = m
-          ? { who: "siglee", text: m.text, by: m.where === "cloud" ? "cloud" : "nano" }
-          : { who: "siglee", text: "I couldn't reach the cloud for that one. Try asking about your own shop, prices around you, or what's selling: I can answer those on your device.", by: "device" };
+        const m = navigator.onLine ? await within(askCloud(`${text} (For a small ${p.shop.city} business. Answer in simple, friendly English, no jargon, 3 short sentences.)`, stats), 20000).catch(() => null) : null;
+        if (m) reply = { who: "siglee", text: m.text, by: m.where === "cloud" ? "cloud" : "nano" };
+        else {
+          // The cloud can't be reached: Gemini Nano answers on the device instead, from what this device already knows.
+          let nano = "";
+          if (p.status === "available") {
+            const summary = `${recordSummary(recordFacts(p.rows), p.shop.currency)}\nWhat other shops are seeing: ${stats}`;
+            nano = await askOnDevice(`${text} Answer in simple, friendly English, as a helpful business assistant.`, summary).catch(() => "");
+          }
+          reply = nano
+            ? { who: "siglee", text: nano, by: "nano", offline: true }
+            : {
+                who: "siglee",
+                text: "I can't reach the cloud right now, so I can only answer from this device. Ask me about your own shop, what's changing around you, or what's selling, and I'll answer here.",
+                by: "device",
+                offline: true,
+              };
+        }
       }
       setMsgs((m) => [...m, reply]);
     } finally {
@@ -413,7 +439,7 @@ export function AskP(p: {
             {m.by && (
               <small className={`p-by p-by--${m.by}`}>
                 {m.by === "cloud" ? <ICloud s={12} /> : <IDevice s={12} />}
-                {m.by === "cloud" ? "Gemini in the cloud · from anonymous signals only" : m.by === "nano" ? "Gemini Nano · on your device" : "Worked out on your device"}
+                {byLabel(m.by, m.offline)}
               </small>
             )}
           </div>
@@ -456,6 +482,7 @@ interface PMsg {
   who: "me" | "siglee";
   text: string;
   by?: "device" | "nano" | "cloud" | "web";
+  offline?: boolean;
   sources?: { title: string; uri: string }[];
 }
 
@@ -494,13 +521,17 @@ export function ProductSheet(p: { net: Network | null; item: string; shop: Shop 
         if (p.status === "available") nano = await askOnDevice(`${text} Answer in simple, friendly English.`, `About ${p.item}: ${local()}`).catch(() => "");
         setMsgs((m) => [...m, { who: "siglee", text: nano || local(), by: nano ? "nano" : "device" }]);
       } else {
-        const r = await marketResearch(p.item, city, country, research ? undefined : text).catch(() => null);
-        setMsgs((m) => [
-          ...m,
-          r
-            ? { who: "siglee", text: r.text, by: "web", sources: r.sources }
-            : { who: "siglee", text: local() || `I couldn't reach the internet for ${p.item} right now. Try again in a moment.`, by: "device" },
-        ]);
+        const r = navigator.onLine ? await within(marketResearch(p.item, city, country, research ? undefined : text), 30000).catch(() => null) : null;
+        if (r) setMsgs((m) => [...m, { who: "siglee", text: r.text, by: "web", sources: r.sources }]);
+        else {
+          // No internet: answer from what this device already knows, with Gemini Nano when it's there.
+          let nano = "";
+          if (p.status === "available" && local()) nano = await askOnDevice(`${text} Answer in simple, friendly English.`, `About ${p.item}: ${local()}`).catch(() => "");
+          const fallback = local()
+            ? `Market research needs the internet, so here's what I know on this device. ${local()}`
+            : `Market research needs the internet. Try again once you're connected.`;
+          setMsgs((m) => [...m, { who: "siglee", text: nano || fallback, by: nano ? "nano" : "device", offline: true }]);
+        }
       }
     } finally {
       setBusy(false);
@@ -553,7 +584,7 @@ export function ProductSheet(p: { net: Network | null; item: string; shop: Shop 
               {m.by && (
                 <small className={`p-by p-by--${m.by === "web" ? "cloud" : m.by}`}>
                   {m.by === "web" || m.by === "cloud" ? <ICloud s={12} /> : <IDevice s={12} />}
-                  {m.by === "web" ? "Gemini with Google Search · only the product and city were sent" : m.by === "nano" ? "Gemini Nano · on your device" : "Worked out on your device"}
+                  {byLabel(m.by, m.offline)}
                 </small>
               )}
             </div>
@@ -589,5 +620,57 @@ export function ProductSheet(p: { net: Network | null; item: string; shop: Shop 
         </div>
       </div>
     </div>
+  );
+}
+
+/* ---------------- A one-minute tour for first-time visitors ---------------- */
+
+const KEY_TOUR = "siglee.tour-done.v1";
+
+export function TryThis(p: { onProduct: () => void; onAsk: () => void; onLedger: () => void }) {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(KEY_TOUR) === "1";
+    } catch {
+      return false;
+    }
+  });
+  if (hidden) return null;
+  const close = () => {
+    setHidden(true);
+    try {
+      localStorage.setItem(KEY_TOUR, "1");
+    } catch {
+      /* private window */
+    }
+  };
+  const steps: [string, string, () => void][] = [
+    ["Tap the tomatoes", "Ask about them, or run market research on the web.", p.onProduct],
+    ["Ask Siglee", "Your shop's questions are answered on this device.", p.onAsk],
+    ["See what left this device", "Every byte ever sent, listed.", p.onLedger],
+  ];
+  return (
+    <section className="p-tour" aria-label="Try Siglee in one minute">
+      <div className="p-tour__head">
+        <b>Try Siglee in one minute</b>
+        <button className="p-link" onClick={close}>
+          Got it
+        </button>
+      </div>
+      <ol>
+        {steps.map(([t, d, go], i) => (
+          <li key={t}>
+            <button onClick={go}>
+              <span className="p-tour__n">{i + 1}</span>
+              <span className="grow">
+                <b>{t}</b>
+                <small>{d}</small>
+              </span>
+              <IChevron />
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

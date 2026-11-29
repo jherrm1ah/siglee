@@ -78,7 +78,7 @@ a { color: var(--text); text-underline-offset: 3px; }
 .side__foot { margin-top: auto; display: grid; gap: 12px; }
 .col { display: flex; flex-direction: column; min-width: 0; height: 100%; }
 .main { flex: 1; overflow-y: auto; }
-.view { max-width: 1080px; margin: 0 auto; padding: 44px 48px 64px; animation: enter 360ms var(--ease) both; }
+.view { max-width: 1080px; margin: 0 auto; padding: 44px 48px 64px; animation: enter 360ms var(--ease) backwards; }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
 .mhead, .tabs { display: none; }
 
@@ -771,3 +771,20 @@ body { background: var(--page); }
 .p-net small { font-size: 11.5px; color: var(--muted); }
 .receipt-check ul { margin: 0 0 0 18px; padding: 0; display: grid; gap: 6px; font-size: 14px; color: #3a413d; }
 @media (max-width: 900px) { .p-pulse__i span { display: none; } .p-pulse__i b { font-size: 15px; } }
+
+/* One-minute tour */
+.p-tour { background: var(--raised); border-radius: 20px; box-shadow: var(--shadow), inset 0 0 0 1px var(--line); padding: 14px 16px 8px; display: grid; gap: 6px; }
+.p-tour__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; }
+.p-tour ol { list-style: none; margin: 0; padding: 0; display: grid; }
+.p-tour li + li { border-top: 1px solid var(--line); }
+.p-tour li button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 0; background: none; border: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.p-tour li button:hover b { color: var(--good); }
+.p-tour .grow { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.p-tour .grow b { font-size: 14px; font-weight: 650; }
+.p-tour .grow small { font-size: 13px; color: var(--muted); }
+.p-tour__n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--good-wash); color: var(--good); font-weight: 700; font-size: 13px; flex-shrink: 0; }
+.p-tour svg { color: var(--muted); flex-shrink: 0; }
+.engines__sub { display: block; font-size: 11.5px; color: var(--muted); }
+.view > .p-tour { max-width: 720px; margin: 14px auto 0; }
+.engines .grow { white-space: nowrap; }
+:root { --mono: var(--sans); }

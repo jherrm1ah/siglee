@@ -41,7 +41,7 @@ marked *coming soon*: they will let a shop use Siglee on more than one device).
 
 ## How it works
 
-![How Siglee works](docs/how-it-works.svg)
+![How Siglee works](docs/how-it-works.png)
 
 | Step | Where | What happens |
 | --- | --- | --- |

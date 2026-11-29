@@ -57,7 +57,7 @@ Ideas: practical ways to earn more or lose less: collect money owed to you (Sigl
 
 Tap any product: a panel opens with what Siglee knows about it and a chat at the bottom. Ask "Should I buy more now?" (answered on your device from your own records) or tap Market research: Gemini in the cloud searches the web (Google Search grounding) for prices, demand and what to do, with sources. Only the product and city are sent, never your records.
 
-Ask Siglee: questions like "Is there anything I should be worried about?" or "What products are people buying more?". Questions about your own shop are answered on your device; general questions go to Gemini in the cloud with anonymous numbers only.
+Ask Siglee: questions like "Is there anything I should be worried about?" or "What products are people buying more?". Questions about your own shop are answered on your device; general questions go to Gemini in the cloud with anonymous numbers only. With no internet, Gemini Nano answers on the device instead, so Siglee keeps working in a market with bad network.
 
 Every update shows the network behind it: "122 notes from shops in 11 cities, 50 saw higher prices. No shop's records were shared." After scanning a receipt, Siglee compares each line with what you paid last time ("₦1,700 more than last time: review your selling price").
 
@@ -126,7 +126,7 @@ https://siglee-seven.vercel.app
 https://github.com/jherrm1ah/siglee
 ```
 
-Image gallery: use the screenshots from this chat (Home, What's happening, Shops like yours, Ideas, Ask Siglee).
+Image gallery: upload docs/how-it-works.png FIRST (github.com/jherrm1ah/siglee/blob/main/docs/how-it-works.png, tap Download), then the screenshots from this chat (Home, What's happening, Shops like yours, Ideas, Ask Siglee).
 
 Demo video URL: your YouTube link (Public, under 3 minutes).
 
@@ -159,7 +159,8 @@ No account, sign-up or payment. Open https://siglee-seven.vercel.app in desktop 
 4. Ideas: tap "Write the reminder for me" on the Mr. Bello idea.
 5. Tap any product photo (for example the tomatoes): ask "Should I buy more tomato now?", then tap Market research for a web search with sources.
 6. Ask: tap "Is there anything I should be worried about?" (answered on the device) and "How can I attract more customers?" (Gemini in the cloud).
-7. Sidebar: "What left this device" shows every byte sent.
+7. Turn off Wi-Fi and ask again: Siglee keeps answering on the device (with Gemini Nano when available) and says the cloud couldn't be reached.
+8. Sidebar: "What left this device" shows every byte sent.
 
 For Gemini Nano on the device, use Chrome with the on-device model available (chrome://on-device-internals). Without it, Siglee still works: on-device rules answer instead, and the cloud explains general questions.
 ```
@@ -201,7 +202,8 @@ Open the live app on your PC in Google Chrome. Record the screen with OBS or Win
 | 1:15 | Tap Shops like yours | "She can see how she compares with shops like hers. No names, ever. Her flour supplier raised prices nineteen percent, while other shops saw almost nothing. Worth checking." |
 | 1:35 | Tap Ideas, then Write the reminder for me | "Ideas to earn more: collect money she's owed, with a polite reminder ready for WhatsApp, written on her device." |
 | 1:45 | Tap the tomato photo, then Market research | "Tap any product and ask about it. Market research searches the web for prices and demand, with sources. Only the product and city are sent." |
-| 2:00 | Tap Ask, then Is there anything I should be worried about?, then How can I attract more customers? | "And she can just ask. Questions about her shop are answered on her device. General questions go to Gemini in the cloud, with anonymous numbers only." |
-| 2:15 | Open What left this device | "Every byte that ever left her device is right here. Siglee: intelligence for everyday businesses. Built with Firebase AI Logic, Gemini Nano and Gemini." |
+| 1:55 | Tap Ask, then How can I attract more customers? (label: Gemini in the cloud) | "She can just ask. General questions go to Gemini in the cloud, with anonymous numbers only." |
+| 2:05 | Turn Wi-Fi off (the black "You're offline" bar appears). Tap Is there anything I should be worried about? (label: on this device by Gemini Nano) | "Now watch: no internet. Siglee still answers about her shop, with Gemini Nano, right on her device. In a market with bad network, that matters." |
+| 2:20 | Turn Wi-Fi back on. Open What left this device | "And every byte that ever left her device is right here. Siglee: know what's happening, know what to do next. Built with Firebase AI Logic, Gemini Nano and Gemini." |
 
 Upload to YouTube as Public, not made for kids, then paste the link into Devpost.

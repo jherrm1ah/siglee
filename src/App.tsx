@@ -5,7 +5,7 @@ import { CITIES, countriesWithSignals, discover, localPrices, MIN_CROWD, sampleS
 import { answerWithoutAI, facts as recordFacts, QUESTIONS, summary as recordSummary } from "./ask";
 import { CATEGORIES, categoryLabel, categoryOf, type CategoryId } from "./catalog";
 import { photoOf } from "./products";
-import { AskP, HappeningP, HomeP, IdeasP, openProduct, ProductSheet, ShopsP } from "./Plain";
+import { AskP, HappeningP, HomeP, IdeasP, openProduct, ProductSheet, ShopsP, TryThis } from "./Plain";
 import { happening as plainHappening, headline as plainHeadline, ideas as plainIdeas, networkFor, pulse as plainPulse, receiptCheck, SELLERS, shopsLikeYours } from "./plain";
 import { movesWithoutAI } from "./moves";
 import { parseCsv, type Row } from "./records";
@@ -233,14 +233,14 @@ export function App() {
     const where = await shareSignal({ ...f.signal, city: shop.city, country: shop.country });
     if (where === "limited") {
       setShareFor(null);
-      setToast(`You already shared a ${f.signal.item} signal this week. One per item per week keeps the network fair.`);
+      setToast(`You already shared a note about ${f.signal.item} this week. One per item per week keeps the network fair.`);
       return;
     }
     const ids = [...sharedIds, f.id];
     setSharedIds(ids);
     save(KEY_SHARED, ids);
     setShareFor(null);
-    setToast(where === "sent" ? "Signal shared with the network. Thank you." : "Signal saved. It will be sent as soon as the network can be reached.");
+    setToast(where === "sent" ? "Shared with other shops. Thank you." : "Saved. It will be sent as soon as you're back online.");
   };
 
   if (!configured) return <div className="fatal">Firebase isn't configured. Copy .env.example to .env.local.</div>;
@@ -287,7 +287,7 @@ export function App() {
           <button className="ledgerlink" onClick={() => setShowLedger(true)}>
             <IShield /> What left this device
           </button>
-          <p className="fine">Records stay on this device. Only anonymous signals are shared.</p>
+          <p className="fine">Records stay on this device. Only anonymous notes are shared.</p>
         </div>
       </aside>
 
@@ -300,7 +300,7 @@ export function App() {
             </button>
           )}
         </header>
-        {!online && <div className="offline">You're offline. Your records, findings and today's moves still work.</div>}
+        {!online && <div className="offline">You're offline. Siglee still answers questions about your shop, right here on this device.</div>}
         <main className="main" ref={main}>
           <div className="view" key={tab}>
             {tab === "home" && shop && (
@@ -308,6 +308,7 @@ export function App() {
                 {shop.sample && (
                   <SampleBar shop={shop} onSample={(x) => void pickSample(x, "home")} onOwn={() => setSetup(true)} />
                 )}
+                {shop.sample && <TryThis onProduct={() => openProduct("tomato")} onAsk={() => setTab("ask")} onLedger={() => setShowLedger(true)} />}
                 <HomeP
                   shop={shop}
                   top={pTop}
@@ -515,13 +516,17 @@ function Engines({ status, progress, onPrepare }: { status: DeviceStatus; progre
     <div className="engines" aria-label="AI on this device and in the cloud">
       <div>
         <IDevice />
-        <span className="grow">Gemini Nano</span>
+        <span className="grow">
+          On this device <small className="engines__sub">Gemini Nano</small>
+        </span>
         {nano}
       </div>
       <div>
         <ICloud />
-        <span className="grow">Gemini</span>
-        <span className="muted">Signals only</span>
+        <span className="grow">
+          In the cloud <small className="engines__sub">Gemini</small>
+        </span>
+        <span className="muted">Anonymous only</span>
       </div>
     </div>
   );
@@ -709,8 +714,8 @@ function RecordsView(p: { scanNow: boolean; onScanned: () => void; shop: Shop; r
     <div>
       <header className="pagehead">
         <div>
-          <p className="eyebrow">My records</p>
-          <h1 className="title">Found without asking</h1>
+          <p className="eyebrow">Your shop's records</p>
+          <h1 className="title">What Siglee noticed</h1>
           <p className="muted">
             {p.rows.length} lines over {days} days, read on this device. Nothing here is uploaded.
           </p>
@@ -787,7 +792,7 @@ function RecordsView(p: { scanNow: boolean; onScanned: () => void; shop: Shop; r
                     </span>
                   ) : (
                     <button className="textbtn textbtn--strong" onClick={() => p.onShare(f)}>
-                      Share signal <IChevron s={14} />
+                      Share with other shops <IChevron s={14} />
                     </button>
                   ))}
               </div>
@@ -825,7 +830,7 @@ function AskRecords({ rows, currency, status }: { rows: Row[]; currency: string;
           <IDevice />
         </span>
         <div>
-          <h2 className="h2">Ask your records</h2>
+          <h2 className="h2">Ask about your records</h2>
           <p className="muted">Answered on this device. Your question and your records never leave it.</p>
         </div>
       </div>
@@ -926,8 +931,8 @@ function ShareDialog({ finding: f, shop, onShare, onClose }: { finding: Finding;
   const s = f.signal!;
   const hidden = [f.facts.now != null ? `${money(Number(f.facts.now), shop.currency)} per unit` : null, shop.name].filter(Boolean) as string[];
   return (
-    <Dialog label="Share a signal" onClose={onClose}>
-      <p className="eyebrow">Share a signal</p>
+    <Dialog label="Share with other shops" onClose={onClose}>
+      <p className="eyebrow">Share with other shops</p>
       <h2 className="title">Your books stay yours.</h2>
       <p className="muted">Only the highlighted card would leave this device, and only if you agree.</p>
       <div className="compare">
@@ -971,7 +976,7 @@ function ShareDialog({ finding: f, shop, onShare, onClose }: { finding: Finding;
           Keep it private
         </button>
         <button className="btn" onClick={onShare}>
-          Share this signal
+          Share this note
         </button>
       </div>
       <p className="fine center">
@@ -1034,7 +1039,7 @@ function DiscoverView({
         <div>
           <p className="eyebrow">Discoveries</p>
           <h1 className="title">What the network sees</h1>
-          <p className="muted">Patterns no single shop could see, from anonymous signals only.</p>
+          <p className="muted">Patterns no single shop could see, from anonymous notes only.</p>
         </div>
         <div className="pagehead__right">
         <button className="explore-btn" onClick={onExplore}>
@@ -1070,10 +1075,10 @@ function DiscoverView({
       <section className="near">
         <div className="near__head">
           <h2 className="h2">{area === "all" ? "Prices everywhere" : `Prices near you · ${area}`}</h2>
-          <span className="note">{liveCount ? `${liveCount} live signals + sample data` : "Sample data"} · last 2 weeks</span>
+          <span className="note">{liveCount ? `${liveCount} live notes + sample data` : "Sample data"} · last 2 weeks</span>
         </div>
         {prices.length === 0 ? (
-          <p className="muted">No {cat === "all" ? "" : `${categoryLabel(cat).toLowerCase()} `}price signals from {area === "all" ? "anywhere" : area} yet. Be the first shop to share one.</p>
+          <p className="muted">No {cat === "all" ? "" : `${categoryLabel(cat).toLowerCase()} `}price notes from {area === "all" ? "anywhere" : area} yet. Be the first shop to share one.</p>
         ) : (
           <div className="near__table" role="table" aria-label="Price changes by city">
             {prices.map((p) => (
@@ -1106,7 +1111,7 @@ function DiscoverView({
                     </span>
                   )}
                 </span>
-                <span className="near__n" role="cell">{p.signals} signals</span>
+                <span className="near__n" role="cell">{p.signals} notes</span>
               </div>
             ))}
           </div>
@@ -1125,7 +1130,7 @@ function DiscoverView({
             <span className="tile__k">Collective discovery{rel.has(lead.id) ? " · affects your shop" : ""}</span>
             <h2>{lead.title}</h2>
             <p>
-              {lead.signals} signals · {lead.agreement.toLowerCase()} agreement · typical change {lead.band}
+              {lead.signals} notes · {lead.agreement.toLowerCase()} agreement · typical change {lead.band}
             </p>
             <span className="tile__go">
               What it means <IChevron />
@@ -1151,7 +1156,7 @@ function DiscoverView({
         ))}
       </div>
       <p className="fine">
-        A city only counts once at least {MIN_CROWD} shops share, so no single shop can be picked out. The starting network is simulated sample data; every signal shared from the app is added live.
+        A city only counts once at least {MIN_CROWD} shops share, so no single shop can be picked out. The starting network is simulated sample data; every note shared from the app is added live.
         {liveError ? " Live signals couldn't be loaded right now." : ""}
       </p>
     </div>
@@ -1187,7 +1192,7 @@ function LedgerDialog({ onClose }: { onClose: () => void }) {
         </div>
       </div>
       {entries.length === 0 ? (
-        <p className="muted">Nothing yet. Share a signal or open a discovery, and it will appear here.</p>
+        <p className="muted">Nothing yet. Share a note with other shops or ask a question, and it will appear here.</p>
       ) : (
         <ul className="ledger">
           {entries.slice(0, 40).map((e, i) => (
@@ -1520,7 +1525,7 @@ function SetupDialog({ onClose, onDone }: { onClose: () => void; onDone: (s: Sho
       >
         <p className="eyebrow">Your shop</p>
         <h2 className="title">Kept on this device</h2>
-        <p className="muted">The city is the only thing ever attached to a signal you choose to share.</p>
+        <p className="muted">Your city is the only thing ever attached to a note you choose to share.</p>
         <label className="field">
           Shop name
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ada's Kitchen" required maxLength={40} />
