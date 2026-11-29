@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { analyze } from "../src/analyze.ts";
+import { discover, sampleSignals } from "../src/collective.ts";
+import { impact } from "../src/impact.ts";
+import { answerPlain, happening, headline, ideas, shopsLikeYours } from "../src/plain.ts";
+import { fairCheck } from "../src/price.ts";
+import { parseCsv } from "../src/records.ts";
+
+test("plain words: Ada's day, explained without jargon", () => {
+  const { rows } = parseCsv(readFileSync("public/samples/ada-lagos.csv", "utf8"));
+  const findings = analyze(rows, { currency: "₦" });
+  const sig = sampleSignals();
+  const ds = discover(sig);
+  const mine = new Set(findings.map((f) => String(f.facts.item ?? "")));
+  const rel = ds.filter((d) => mine.has(d.item));
+  const stake = (d: (typeof ds)[number]) => impact(rows, d, "2026-11-27");
+  const checks = findings.map((f) => fairCheck(f, sig, "Lagos", "Nigeria")).filter((x) => x != null);
+  const h = happening(ds, new Set(rel.map((d) => d.id)), stake, "₦");
+  const sh = shopsLikeYours(checks, findings, ds, "₦");
+  const id = ideas(findings, rel, stake, checks, "₦", ds.filter((d) => d.kind === "demand"));
+  const top = headline(h, sh)!;
+  console.log(top.title, "|", top.why, "|", top.todo);
+  console.log(sh.map((x) => x.title));
+  console.log(id.map((x) => x.title));
+  assert.equal(top.title, "Tomato is getting more expensive");
+  assert.match(top.why!, /₦15,402 more next month/);
+  assert.ok(sh.some((x) => x.title === "You may be paying too much for flour"));
+  assert.ok(sh.some((x) => x.title === "Your tomato price is normal"));
+  assert.ok(id.some((x) => /Collect ₦86,000 from Mr. Bello/.test(x.title)));
+  const all = [...h, ...sh].map((x) => `${x.title} ${x.body} ${x.todo ?? ""}`).join(" ");
+  assert.doesNotMatch(all, /volatility|sentiment|signal|analytics|intelligence|landscape/i, "no jargon");
+  const ctx = { name: "Ada", happening: h, shops: sh, ideas: id, findings };
+  assert.match(answerPlain("Is there anything I should be worried about?", ctx)!, /flour/);
+  assert.equal(answerPlain("How can I attract more customers?", ctx), null, "general questions go to the cloud");
+});

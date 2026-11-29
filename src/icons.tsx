@@ -29,3 +29,6 @@ export const IStore = ({ s = 18 }) => S(s, <><path {...P} d="M4 9l1.5-5h13L20 9"
 export const IChevronDown = ({ s = 14 }) => S(s, <path {...P} d="M6 9l6 6 6-6" />);
 export const IFlat = ({ s = 18 }) => S(s, <path {...P} d="M4 12h16M15 7l5 5-5 5" />);
 export const IMail = ({ s = 18 }) => S(s, <><rect {...P} x="3" y="5" width="18" height="14" rx="2.5" /><path {...P} d="M4 7l8 6 8-6" /></>);
+export const IBulb = ({ s = 20 }) => S(s, <><path {...P} d="M9 18h6M10 21.5h4" /><path {...P} d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.6V16h6v-.1c0-.6.3-1.2.8-1.6A6.5 6.5 0 0 0 12 2.5z" /></>);
+export const IChat = ({ s = 20 }) => S(s, <path {...P} d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z" />);
+export const IShops = ({ s = 20 }) => S(s, <><path {...P} d="M3.5 10.5V20h17v-9.5" /><path {...P} d="M2.5 10.5L5 4h14l2.5 6.5c0 1.4-1.2 2.5-2.6 2.5s-2.6-1.1-2.6-2.5c0 1.4-1.2 2.5-2.6 2.5S12 11.9 12 10.5c0 1.4-1.2 2.5-2.6 2.5S6.8 11.9 6.8 10.5c0 1.4-1.2 2.5-2.6 2.5S2.5 11.9 2.5 10.5z" /><path {...P} d="M9.5 20v-4.5h5V20" /></>);

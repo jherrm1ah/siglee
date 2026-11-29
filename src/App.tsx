@@ -5,6 +5,8 @@ import { CITIES, countriesWithSignals, discover, localPrices, MIN_CROWD, sampleS
 import { answerWithoutAI, facts as recordFacts, QUESTIONS, summary as recordSummary } from "./ask";
 import { CATEGORIES, categoryLabel, categoryOf, type CategoryId } from "./catalog";
 import { photoOf } from "./products";
+import { AskP, HappeningP, HomeP, IdeasP, ShopsP } from "./Plain";
+import { happening as plainHappening, headline as plainHeadline, ideas as plainIdeas, SELLERS, shopsLikeYours } from "./plain";
 import { movesWithoutAI } from "./moves";
 import { parseCsv, type Row } from "./records";
 import { CURRENCIES, SAMPLES, type Shop } from "./shops";
@@ -36,12 +38,15 @@ import {
   ITrend,
   IUpload,
   IGlobe,
+  IBulb,
+  IChat,
+  IShops,
   IMail,
   IChevronDown,
   IFlat,
 } from "./icons";
 
-type Tab = "home" | "records" | "discover" | "today";
+type Tab = "home" | "happening" | "shops" | "ideas" | "ask" | "records" | "discover" | "today";
 
 const KEY_SHOP = "siglee.shop.v1";
 const KEY_WELCOME = "siglee.welcome.v1";
@@ -84,11 +89,12 @@ const KIND: Record<Finding["kind"], { icon: ReactNode; tone: string; label: stri
   weekday: { icon: <ICalendar />, tone: "info", label: "Sales" },
 };
 
-const NAV: [Tab, string, ReactNode][] = [
+const NAV: [Tab, string, ReactNode, string?][] = [
   ["home", "Home", <IHome key="h" />],
-  ["records", "My records", <IRecords key="r" />],
-  ["discover", "Discoveries", <ICompass key="d" />],
-  ["today", "Today", <ICheck key="t" />],
+  ["happening", "What's happening?", <ICompass key="w" />, "Happening"],
+  ["shops", "Shops like yours", <IShops key="s" />, "Shops"],
+  ["ideas", "Ideas", <IBulb key="i" />],
+  ["ask", "Ask Siglee", <IChat key="a" />, "Ask"],
 ];
 
 export function App() {
@@ -154,6 +160,30 @@ export function App() {
   const relevant = discoveries.filter((d) => myItems.has(d.item));
   const liveShops = new Set(live.map((s) => `${s.city}|${s.at}`)).size;
 
+  // Plain words for the five main screens.
+  const cur = shop?.currency ?? "₦";
+  const stakeOf = (d: Discovery) => (shop ? impact(rows, d, TODAY) : null);
+  const relIds = new Set(relevant.map((d) => d.id));
+  const pHappening = plainHappening(discoveries, relIds, stakeOf, cur);
+  const pShops = shopsLikeYours(checks, findings, discoveries, cur);
+  const pIdeas = plainIdeas(findings, relevant, stakeOf, checks, cur, discoveries.filter((d) => d.kind === "demand"));
+  const pTop = plainHeadline(pHappening, pShops);
+  const myCat = (() => {
+    const n = new Map<CategoryId, number>();
+    for (const f of findings) if (f.facts.item) n.set(categoryOf(String(f.facts.item)), (n.get(categoryOf(String(f.facts.item))) ?? 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "food";
+  })();
+  const peers = (() => {
+    const n = new Map<string, number>();
+    for (const sg of signals) if (shop && sg.city === shop.city && categoryOf(sg.item) === myCat) n.set(sg.item, (n.get(sg.item) ?? 0) + 1);
+    return Math.max(0, ...n.values());
+  })();
+  const [askInitial, setAskInitial] = useState<string | undefined>(undefined);
+  const askAbout = (q: string) => {
+    setAskInitial(q);
+    setTab("ask");
+  };
+
   const pickSample = async (s: (typeof SAMPLES)[number], go: Tab = "records") => {
     const text = await fetch(`${import.meta.env.BASE_URL}samples/${s.file}`).then((r) => r.text());
     const parsed = parseCsv(text).rows;
@@ -213,13 +243,20 @@ export function App() {
         <Brand />
         <nav className="side__nav" aria-label="Siglee">
           {NAV.map(([k, label, icon]) => (
-            <button key={k} className={`side__link ${tab === k ? "is-on" : ""}`} aria-current={tab === k} onClick={() => (setTab(k), k === "discover" && setExplore(true))}>
+            <button key={k} className={`side__link ${tab === k || (k === "happening" && tab === "discover") ? "is-on" : ""}`} aria-current={tab === k} onClick={() => setTab(k)}>
               {icon}
               {label}
               {k === "records" && findings.length > 0 && <span className="count">{findings.length}</span>}
             </button>
           ))}
         </nav>
+        {shop && (
+          <button className={`side__link side__link--shop ${tab === "records" ? "is-on" : ""}`} onClick={() => setTab("records")}>
+            <IRecords />
+            My shop's records
+            {findings.length > 0 && <span className="count">{findings.length}</span>}
+          </button>
+        )}
         <div className="side__foot">
           {shop ? (
             <div className="shopcard">
@@ -250,7 +287,7 @@ export function App() {
         <header className="mhead">
           <Brand />
           {shop && (
-            <button className="avatar" title={`${shop.name}: change shop`} onClick={reset}>
+            <button className="avatar" title={`${shop.name}: my shop`} onClick={() => setTab("records")}>
               {shop.owner.charAt(0)}
             </button>
           )}
@@ -258,7 +295,30 @@ export function App() {
         {!online && <div className="offline">You're offline. Your records, findings and today's moves still work.</div>}
         <main className="main" ref={main}>
           <div className="view" key={tab}>
-            {tab === "home" && (
+            {tab === "home" && shop && (
+              <>
+                {shop.sample && (
+                  <SampleBar shop={shop} onSample={(x) => void pickSample(x, "home")} onOwn={() => setSetup(true)} />
+                )}
+                <HomeP
+                  shop={shop}
+                  top={pTop}
+                  worry={pShops.find((u) => u.tone === "amber")}
+                  happeningCount={pHappening.length}
+                  shopsCount={pShops.length}
+                  ideasCount={pIdeas.length}
+                  onGo={(t) => setTab(t)}
+                />
+              </>
+            )}
+            {tab === "happening" && <HappeningP updates={pHappening} city={shop?.city ?? "you"} onSwipe={() => setExplore(true)} onPrices={() => setTab("discover")} onAsk={askAbout} onOpen={setOpenD} />}
+            {tab === "shops" && shop && <ShopsP updates={pShops} who={SELLERS[myCat]} city={shop.city} count={peers} />}
+            {tab === "ideas" && shop && <IdeasP ideas={pIdeas} findings={findings} shop={shop} status={status} />}
+            {tab === "ask" && shop && (
+              <AskP shop={shop} rows={rows} status={status} initial={askInitial} onUsed={() => setAskInitial(undefined)} discoveries={discoveries} ctx={{ name: shop.owner, happening: pHappening, shops: pShops, ideas: pIdeas, findings }} />
+            )}
+            {(tab === "shops" || tab === "ideas" || tab === "ask") && !shop && <NoShop onHome={() => setTab("home")} />}
+            {tab === "home" && !shop && (
               <HomeView
                 shop={shop}
                 findings={findings}
@@ -283,10 +343,10 @@ export function App() {
           </div>
         </main>
         <nav className="tabs" aria-label="Siglee">
-          {NAV.map(([k, label, icon]) => (
-            <button key={k} className={`tab ${tab === k ? "is-on" : ""}`} aria-current={tab === k} onClick={() => (setTab(k), k === "discover" && setExplore(true))}>
+          {NAV.map(([k, label, icon, short]) => (
+            <button key={k} className={`tab ${tab === k || (k === "happening" && tab === "discover") ? "is-on" : ""}`} aria-current={tab === k} onClick={() => setTab(k)}>
               {icon}
-              <span>{label}</span>
+              <span>{short ?? label}</span>
             </button>
           ))}
         </nav>
@@ -343,7 +403,7 @@ function Splash({ onContinue }: { onContinue: () => void }) {
         <h1 className="splash__name">
           <Wordmark size={64} />
         </h1>
-        <p className="splash__tag">Share signals, never secrets.</p>
+        <p className="splash__tag">Know what's happening. Know what to do next.</p>
         <div className="splash__auth">
           <button className="authbtn" disabled aria-describedby="soon">
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
@@ -378,6 +438,31 @@ function Wordmark({ size = 24 }: { size?: number }) {
       <i className="wordmark__bar" aria-hidden="true" />
       <i className="wordmark__dot" aria-hidden="true" />
     </span>
+  );
+}
+
+function SampleBar({ shop, onSample, onOwn }: { shop: Shop; onSample: (x: (typeof SAMPLES)[number]) => void; onOwn: () => void }) {
+  const me = SAMPLES.find((x) => x.sample === shop.sample);
+  return (
+    <div className="samplebar">
+      <span className="samplebar__mark">{shop.owner.charAt(0)}</span>
+      <span className="grow">
+        <b>You're exploring {shop.name}</b>
+        <small>
+          A sample {me?.kind.toLowerCase() ?? "shop"} in {shop.city} with made-up records. Try another, or use your own.
+        </small>
+      </span>
+      <span className="samplebar__btns">
+        {SAMPLES.filter((x) => x.sample !== shop.sample).map((x) => (
+          <button key={x.file} className="chip2" onClick={() => onSample(x)}>
+            {x.city}
+          </button>
+        ))}
+        <button className="chip2 chip2--dark" onClick={onOwn}>
+          My own shop
+        </button>
+      </span>
+    </div>
   );
 }
 
@@ -753,9 +838,9 @@ function Dialog({ label, onClose, children, wide = false }: { label: string; onC
 }
 
 const STEPS: { icon: ReactNode; k: string; title: string; body: string }[] = [
-  { icon: <IDevice />, k: "1 · On your device", title: "Your records stay with you.", body: "Gemini Nano, running on this device, studies your sales and costs and finds what matters: rising costs, unpaid debts, items that sell out. Nothing is uploaded." },
-  { icon: <IShield />, k: "2 · Share a signal", title: "Share signals, never secrets.", body: "When a finding could help other shops, you can share a tiny signal: the item, a rounded band like +20–25%, and your city. No names, no amounts, no customers. Only with a tap." },
-  { icon: <ICloud />, k: "3 · See ahead together", title: "The network sees what no shop can alone.", body: `Gemini in the cloud explains changes seen across many cities, from statistics only. A city only shows once at least ${MIN_CROWD} shops have shared, so no one can be singled out.` },
+  { icon: <IDevice />, k: "1 · Your business", title: "Siglee keeps an eye on your business for you.", body: "Add your sales and what you buy. Siglee reads them on your phone or computer and tells you what matters: costs going up, money owed to you, things that sell out. Your records never leave your device." },
+  { icon: <IShield />, k: "2 · Shops like yours", title: "Shops help each other, without sharing secrets.", body: "When something changes, like tomato getting more expensive, your device can share a tiny note: the item, roughly how much, and your city. Never your name, your prices or your customers." },
+  { icon: <ICloud />, k: "3 · What to do next", title: "Know what's happening. Know what to do next.", body: `Siglee puts the notes from many shops together and explains, in plain words, what's changing and what you could do. A city only shows once at least ${MIN_CROWD} shops have shared, so nobody can be singled out.` },
 ];
 
 function Welcome({ onDone }: { onDone: () => void }) {

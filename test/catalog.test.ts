@@ -11,7 +11,8 @@ test("every kind of shop finds its goods: food, building, household, energy, far
   assert.equal(categoryOf("bar soap"), "household");
   assert.equal(categoryOf("cooking gas"), "energy");
   assert.equal(categoryOf("NPK fertilizer"), "farm");
-  assert.equal(categoryOf("phone case"), "other");
+  assert.equal(categoryOf("phone case"), "phones");
+  assert.equal(categoryOf("ankara fabric"), "other");
   const d = discover(sampleSignals());
   const cement = d.find((x) => x.id === "cost:cement")!;
   assert.deepEqual([...cement.cities].sort(), ["Accra", "Dhaka", "Lagos"]);

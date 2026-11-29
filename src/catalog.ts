@@ -2,7 +2,7 @@
  * Product categories, so any kind of shop can find its goods in the network:
  * food stalls, hardware stores, paint shops, kiosks, farm suppliers.
  */
-export type CategoryId = "food" | "building" | "household" | "energy" | "farm" | "other";
+export type CategoryId = "food" | "building" | "household" | "energy" | "farm" | "phones" | "other";
 
 export const CATEGORIES: { id: Exclude<CategoryId, "other">; label: string; items: string[]; words: RegExp }[] = [
   {
@@ -28,6 +28,12 @@ export const CATEGORIES: { id: Exclude<CategoryId, "other">; label: string; item
     label: "Fuel & energy",
     items: ["cooking gas", "kerosene", "gas refill", "charcoal"],
     words: /gas|kerosene|diesel|petrol|fuel|charcoal|battery|solar/,
+  },
+  {
+    id: "phones",
+    label: "Phones & accessories",
+    items: ["phone", "smartphone", "earbuds", "power bank", "phone charger", "screen protector", "phone case", "data bundle"],
+    words: /phone|earbud|earphone|headphone|power ?bank|charger|screen protector|airtime|data bundle|memory card|usb|cable/,
   },
   {
     id: "farm",

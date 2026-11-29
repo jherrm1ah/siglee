@@ -25,6 +25,7 @@ const SELLER: Record<CategoryId, string> = {
   household: "A household goods shop",
   energy: "A gas and fuel seller",
   farm: "A farm supplier",
+  phones: "A phone and accessory shop",
   other: "A shop",
 };
 
