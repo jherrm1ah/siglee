@@ -14,7 +14,6 @@ import { Explore } from "./Explore";
 import { impact, type Impact } from "./impact";
 import { fairCheck, fmtBand, type FairCheck } from "./price";
 import { ledger, LEDGER_EVENT, totals, type LedgerEntry } from "./ledger";
-import { Orb } from "./Orb";
 import { CityBars, Sparkline } from "./charts";
 import {
   IArrowDown,
@@ -448,7 +447,30 @@ function HomeView(p: {
           <em>Together, we see ahead.</em>
         </h1>
         <p className="lede">Your device studies your records. Only tiny, anonymous signals are ever shared, and the network finds what no single shop could.</p>
-        <Orb dots={p.signals} hot={p.relevant.length} pulse={p.status === "available"} />
+        <div className="pulse" aria-label="Right now in the network">
+          <p className="pulse__k">
+            <span className="live" aria-hidden="true" /> Right now in the network
+          </p>
+          {p.discoveries
+            .filter((d) => d.kind === "cost" && photoOf(d.item))
+            .slice(0, 3)
+            .map((d) => (
+              <button key={d.id} className="pulse__row" onClick={() => p.onOpen(d)}>
+                <Photo item={d.item} />
+                <span className="grow">
+                  <b>{cap(d.item)}</b>
+                  <small>
+                    {d.cities.slice(0, 3).join(" · ")}
+                    {d.cities.length > 3 ? ` +${d.cities.length - 3}` : ""}
+                  </small>
+                </span>
+                <span className="pulse__band">{d.band}</span>
+              </button>
+            ))}
+          <p className="pulse__fine">
+            {p.signals.toLocaleString()} anonymous signals from {(SAMPLE_SHOPS + p.liveShops).toLocaleString()} shops
+          </p>
+        </div>
         <div className="home__engines">
           <Engines status={p.status} progress={p.progress} onPrepare={p.onPrepare} />
         </div>
