@@ -7,7 +7,7 @@ import { askCloud, askOnDevice, marketResearch, reminderOnDevice, type DeviceSta
 import { money, type Finding } from "./analyze";
 import { facts as recordFacts, summary as recordSummary } from "./ask";
 import type { Discovery } from "./collective";
-import { answerPlain, QUESTIONS, type Idea, type Update } from "./plain";
+import { answerPlain, QUESTIONS, type Idea, type Network, type Pulse, type Update } from "./plain";
 import { photoOf } from "./products";
 import type { Row } from "./records";
 import type { Shop } from "./shops";
@@ -38,6 +38,26 @@ export function greeting(d = new Date()): string {
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
+function Net({ n, item }: { n: Network | null; item?: string }) {
+  if (!n || !item) return null;
+  return (
+    <div className="p-net">
+      <span className="p-net__k">From the network</span>
+      <span>
+        <b>{n.notes}</b> notes from shops in <b>{n.cities}</b> {n.cities === 1 ? "city" : "cities"}
+        {n.rising ? (
+          <>
+            {" "}
+            · <b>{n.rising}</b> saw {item.match(/bread|plate/) ? "it sell out" : "higher prices"}
+          </>
+        ) : null}
+        {n.live ? ` · ${n.live} live` : ""}
+      </span>
+      <small>No shop's records were shared.</small>
+    </div>
+  );
+}
+
 /* ---------------- Home ---------------- */
 
 export function HomeP(p: {
@@ -47,14 +67,46 @@ export function HomeP(p: {
   shopsCount: number;
   ideasCount: number;
   worry?: Update;
+  pulse: Pulse;
+  net: (item?: string) => Network | null;
   onGo: (t: "happening" | "shops" | "ideas" | "ask") => void;
+  onScan: () => void;
+  onResearch: () => void;
 }) {
+  const P = p.pulse;
   return (
     <div className="p-page">
       <h1 className="p-h1">
         {greeting()}, {p.shop.owner}
       </h1>
       <p className="p-sub">Here's what's happening around your business.</p>
+
+      <div className="p-pulse" aria-label="Business pulse">
+        {[
+          ["Profit", P.profit],
+          ["Costs", P.costs],
+          ["Money owed", P.owed],
+        ].map(([k, v]) => {
+          const x = v as Pulse["profit"];
+          return (
+            <div key={k as string} className={`p-pulse__i ${x.good ? "is-good" : "is-bad"}`}>
+              <small>{k as string}</small>
+              <b>{x.label}</b>
+              <span>{x.note}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="p-quick">
+        <button onClick={() => p.onGo("ideas")} className="p-quick__main">
+          What should I do today?
+        </button>
+        <button onClick={() => p.onGo("ask")}>Ask Siglee</button>
+        <button onClick={p.onScan}>Scan a receipt</button>
+        <button onClick={() => p.onGo("shops")}>Check a price</button>
+        <button onClick={p.onResearch}>Market research</button>
+      </div>
 
       {p.top && (
         <section className="p-card p-card--hero">
@@ -66,6 +118,7 @@ export function HomeP(p: {
             <h2>{p.top.title}.</h2>
           </div>
           <p>{p.top.body}</p>
+          <Net n={p.net(p.top.item)} item={p.top.item} />
           {p.top.why && (
             <div className="p-why">
               <b>Why this matters to you</b>
@@ -130,7 +183,7 @@ export function HomeP(p: {
 
 /* ---------------- What's happening? ---------------- */
 
-export function HappeningP(p: { updates: Update[]; city: string; onSwipe: () => void; onPrices: () => void; onAsk: (q: string) => void; onOpen: (d: Discovery) => void }) {
+export function HappeningP(p: { net: (item?: string) => Network | null; updates: Update[]; city: string; onSwipe: () => void; onPrices: () => void; onAsk: (q: string) => void; onOpen: (d: Discovery) => void }) {
   const [q, setQ] = useState("");
   return (
     <div className="p-page p-page--chat">
@@ -151,6 +204,7 @@ export function HappeningP(p: { updates: Update[]; city: string; onSwipe: () => 
             <Tag u={u} />
             <h3 className={u.item ? "p-tap" : ""} onClick={() => u.item && openProduct(u.item)}>{u.title}</h3>
             <p>{u.body}</p>
+            <Net n={p.net(u.item)} item={u.item} />
             {u.why && <p className="p-mine">{u.why}</p>}
             {u.todo && (
               <p className="p-todo">
@@ -405,7 +459,7 @@ interface PMsg {
   sources?: { title: string; uri: string }[];
 }
 
-export function ProductSheet(p: { item: string; shop: Shop | null; status: DeviceStatus; known: Update[]; onClose: () => void }) {
+export function ProductSheet(p: { net: Network | null; item: string; shop: Shop | null; status: DeviceStatus; known: Update[]; onClose: () => void }) {
   const name = cap(p.item);
   const [msgs, setMsgs] = useState<PMsg[]>([]);
   const [q, setQ] = useState("");
@@ -471,6 +525,7 @@ export function ProductSheet(p: { item: string; shop: Shop | null; status: Devic
           </button>
         </header>
         <div className="ps__body">
+          <Net n={p.net} item={p.item} />
           {p.known.length > 0 && (
             <div className="ps__known">
               <p className="p-k">What Siglee knows</p>

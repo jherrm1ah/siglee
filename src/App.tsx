@@ -6,7 +6,7 @@ import { answerWithoutAI, facts as recordFacts, QUESTIONS, summary as recordSumm
 import { CATEGORIES, categoryLabel, categoryOf, type CategoryId } from "./catalog";
 import { photoOf } from "./products";
 import { AskP, HappeningP, HomeP, IdeasP, openProduct, ProductSheet, ShopsP } from "./Plain";
-import { happening as plainHappening, headline as plainHeadline, ideas as plainIdeas, SELLERS, shopsLikeYours } from "./plain";
+import { happening as plainHappening, headline as plainHeadline, ideas as plainIdeas, networkFor, pulse as plainPulse, receiptCheck, SELLERS, shopsLikeYours } from "./plain";
 import { movesWithoutAI } from "./moves";
 import { parseCsv, type Row } from "./records";
 import { CURRENCIES, SAMPLES, type Shop } from "./shops";
@@ -178,6 +178,8 @@ export function App() {
     for (const sg of signals) if (shop && sg.city === shop.city && categoryOf(sg.item) === myCat) n.set(sg.item, (n.get(sg.item) ?? 0) + 1);
     return Math.max(0, ...n.values());
   })();
+  const netOf = (item?: string) => (item ? networkFor(signals, item) : null);
+  const [scanNow, setScanNow] = useState(false);
   const [askInitial, setAskInitial] = useState<string | undefined>(undefined);
   const [product, setProduct] = useState<string | null>(null);
   useEffect(() => {
@@ -313,11 +315,15 @@ export function App() {
                   happeningCount={pHappening.length}
                   shopsCount={pShops.length}
                   ideasCount={pIdeas.length}
+                  pulse={plainPulse(findings, cur)}
+                  net={netOf}
+                  onScan={() => (setScanNow(true), setTab("records"))}
+                  onResearch={() => openProduct(pTop?.item ?? "tomato")}
                   onGo={(t) => setTab(t)}
                 />
               </>
             )}
-            {tab === "happening" && <HappeningP updates={pHappening} city={shop?.city ?? "you"} onSwipe={() => setExplore(true)} onPrices={() => setTab("discover")} onAsk={askAbout} onOpen={setOpenD} />}
+            {tab === "happening" && <HappeningP net={netOf} updates={pHappening} city={shop?.city ?? "you"} onSwipe={() => setExplore(true)} onPrices={() => setTab("discover")} onAsk={askAbout} onOpen={setOpenD} />}
             {tab === "shops" && shop && <ShopsP updates={pShops} who={SELLERS[myCat]} city={shop.city} count={peers} />}
             {tab === "ideas" && shop && <IdeasP ideas={pIdeas} findings={findings} shop={shop} status={status} />}
             {tab === "ask" && shop && (
@@ -342,7 +348,7 @@ export function App() {
                 onLedger={() => setShowLedger(true)}
               />
             )}
-            {tab === "records" && shop && <RecordsView shop={shop} rows={rows} findings={findings} checks={checks} sharedIds={sharedIds} status={status} onAdd={addRows} onShare={setShareFor} onToast={setToast} />}
+            {tab === "records" && shop && <RecordsView scanNow={scanNow} onScanned={() => setScanNow(false)} shop={shop} rows={rows} findings={findings} checks={checks} sharedIds={sharedIds} status={status} onAdd={addRows} onShare={setShareFor} onToast={setToast} />}
             {tab === "discover" && <DiscoverView onExplore={() => setExplore(true)} checks={checks} currency={shop?.currency ?? "₦"} discoveries={discoveries} relevant={relevant} signals={signals} home={shop?.country ?? "Nigeria"} liveCount={live.length} liveError={liveError} onOpen={setOpenD} />}
             {tab === "today" && shop && <TodayView shop={shop} rows={rows} checks={checks} findings={findings} relevant={relevant} status={status} />}
             {(tab === "records" || tab === "today") && !shop && <NoShop onHome={() => setTab("home")} />}
@@ -376,6 +382,7 @@ export function App() {
       {showLedger && <LedgerDialog onClose={() => setShowLedger(false)} />}
       {product && (
         <ProductSheet
+          net={netOf(product)}
           item={product}
           shop={shop}
           status={status}
@@ -665,10 +672,17 @@ function HomeView(p: {
 
 /* ---------------- My records ---------------- */
 
-function RecordsView(p: { shop: Shop; rows: Row[]; findings: Finding[]; checks: FairCheck[]; sharedIds: string[]; status: DeviceStatus; onAdd: (r: Row[]) => void; onShare: (f: Finding) => void; onToast: (t: string) => void }) {
+function RecordsView(p: { scanNow: boolean; onScanned: () => void; shop: Shop; rows: Row[]; findings: Finding[]; checks: FairCheck[]; sharedIds: string[]; status: DeviceStatus; onAdd: (r: Row[]) => void; onShare: (f: Finding) => void; onToast: (t: string) => void }) {
   const csv = useRef<HTMLInputElement>(null);
   const photo = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
+  const [checked, setChecked] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (p.scanNow) {
+      p.onScanned();
+      photo.current?.click();
+    }
+  }, [p.scanNow]); // eslint-disable-line react-hooks/exhaustive-deps
   const days = new Set(p.rows.map((r) => r.date)).size;
   const readPhoto = async (file: File) => {
     if (p.status !== "available") return p.onToast("Reading photos needs Gemini Nano (desktop Chrome). Add a CSV instead.");
@@ -682,6 +696,7 @@ function RecordsView(p: { shop: Shop; rows: Row[]; findings: Finding[]; checks: 
       c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
       const data = c.toDataURL("image/jpeg", 0.85).split(",")[1] ?? "";
       const read = await readReceiptOnDevice({ mimeType: "image/jpeg", data }, TODAY);
+      setChecked(receiptCheck(read, p.rows, p.shop.currency));
       p.onAdd(read.map((r) => ({ date: r.date, type: r.type, item: r.item.toLowerCase(), qty: r.qty || 1, unitPrice: r.unit_price, ...(r.party ? { party: r.party } : {}), ...(r.ref ? { ref: r.ref } : {}) })));
       p.onToast(read.length ? `Gemini Nano read ${read.length} lines on your device.` : "Couldn't read lines from that photo.");
     } catch (e) {
@@ -726,6 +741,20 @@ function RecordsView(p: { shop: Shop; rows: Row[]; findings: Finding[]; checks: 
         />
         <input ref={photo} type="file" accept="image/*" capture="environment" hidden onChange={(e) => (e.target.files?.[0] && void readPhoto(e.target.files[0]), (e.target.value = ""))} />
       </header>
+      {checked && checked.length > 0 && (
+        <div className="p-card receipt-check">
+          <span className="p-tag p-tag--good">Receipt read on your device</span>
+          <h3>Compared with what you paid before</h3>
+          <ul>
+            {checked.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+          <button className="p-link" onClick={() => setChecked(null)}>
+            Done
+          </button>
+        </div>
+      )}
       {p.findings.length === 0 ? (
         <div className="empty">
           <p>{p.rows.length ? "Nothing stands out yet. A few more weeks of records will help." : "Add your sales and purchases as a CSV, or a photo of a receipt, to see what Siglee finds."}</p>

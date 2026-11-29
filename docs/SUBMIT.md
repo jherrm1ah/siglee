@@ -47,17 +47,19 @@ The tools that could help are built for people in offices: dashboards, charts an
 
 Siglee tells a business owner what's happening around their business, why it matters to them, and what they could do next.
 
-Home: your daily business update. "Tomato is getting more expensive across Lagos. You buy about 16 baskets a month; that's about ₦15,400 more next month. Buy one week ahead and save about ₦3,850."
+Home: a Business Pulse (profit, costs, money owed, in plain words), quick actions (What should I do today?, Ask Siglee, Scan a receipt, Check a price, Market research), and your daily business update. "Tomato is getting more expensive across Lagos. You buy about 16 baskets a month; that's about ₦15,400 more next month. Buy one week ahead and save about ₦3,850."
 
 What's happening?: every change in plain words, with a photo, a simple label (Prices are rising, People are buying more) and what you can do. You can also swipe through them full screen and ask about any of them.
 
-Shops like yours: how you compare with similar shops around you, with no names ever. "You may be paying too much for flour: your supplier raised it 19%, other shops around Lagos only saw 0 to 5%." "Your tomato price is normal: everyone is paying more."
+Shops like yours: how you compare with similar shops around you, with no names ever. "You may be paying too much for flour: your supplier raised it 19%, other shops around Lagos only saw 0 to 5%." "You're paying the same as other shops for tomato."
 
 Ideas: practical ways to earn more or lose less: collect money owed to you (Siglee writes the polite reminder, ready for WhatsApp), raise a price that no longer covers your costs, make more of what sells out, buy early before prices rise. Never a guarantee: "worth trying", "worth exploring".
 
 Tap any product: a panel opens with what Siglee knows about it and a chat at the bottom. Ask "Should I buy more now?" (answered on your device from your own records) or tap Market research: Gemini in the cloud searches the web (Google Search grounding) for prices, demand and what to do, with sources. Only the product and city are sent, never your records.
 
 Ask Siglee: questions like "Is there anything I should be worried about?" or "What products are people buying more?". Questions about your own shop are answered on your device; general questions go to Gemini in the cloud with anonymous numbers only.
+
+Every update shows the network behind it: "122 notes from shops in 11 cities, 50 saw higher prices. No shop's records were shared." After scanning a receipt, Siglee compares each line with what you paid last time ("₦1,700 more than last time: review your selling price").
 
 How it stays private: your records (sales, costs, customers) never leave your device. When something changes, your device can share a tiny note: the item, a rounded change like +20 to 25%, and your city. Never your name, prices or customers. A city only appears once at least 5 shops have shared, so nobody can be singled out. "What left this device" shows every byte that was ever sent.
 

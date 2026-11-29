@@ -109,7 +109,7 @@ export function shopsLikeYours(checks: FairCheck[], findings: Finding[], discove
         item: c.item,
         tag: c.verdict === "below" ? "You're doing well" : "You're doing fine",
         tone: "good",
-        title: `Your ${c.item} price is normal`,
+        title: `You're paying the same as other shops for ${c.item}`,
         body: c.verdict === "below" ? `You're paying less than other shops around ${c.market.where}. Your supplier is a good one.` : `Shops around ${c.market.where} are paying ${band} more for ${c.item} too. Keep your supplier for now.`,
       });
   }
@@ -251,4 +251,56 @@ export function answerPlain(q: string, ctx: { name: string; happening: Update[];
   }
   if (/save|money|earn|profit/.test(s)) return ctx.ideas.length ? `Here's what could help most: ${top(ctx.ideas)}.` : null;
   return null;
+}
+
+/** The network behind one product, from real shared notes: how many, how many saw a rise, where. Never who. */
+export interface Network {
+  notes: number;
+  rising: number;
+  cities: number;
+  live: number;
+}
+export function networkFor(signals: { item: string; kind: string; mid: number; city: string; sample: boolean }[], item: string): Network | null {
+  const s = signals.filter((x) => x.item === item);
+  if (!s.length) return null;
+  return {
+    notes: s.length,
+    rising: s.filter((x) => x.kind === "demand" || x.mid >= 10).length,
+    cities: new Set(s.map((x) => x.city)).size,
+    live: s.filter((x) => !x.sample).length,
+  };
+}
+
+/** Business Pulse: three plain indicators from the shop's own records. */
+export interface Pulse {
+  profit: { label: string; good: boolean; note: string };
+  costs: { label: string; good: boolean; note: string };
+  owed: { label: string; good: boolean; note: string };
+}
+export function pulse(findings: Finding[], currency: string): Pulse {
+  const margin = findings.find((f) => f.kind === "margin");
+  const ups = findings.filter((f) => f.kind === "cost" && Number(f.facts.change_pct) > 0);
+  const owed = findings.filter((f) => f.kind === "credit").reduce((a, f) => a + Number(f.facts.amount), 0);
+  return {
+    profit: margin ? { label: "Shrinking", good: false, note: `${cap(String(margin.facts.item))} now keeps ${margin.facts.margin_now}%` } : { label: "Healthy", good: true, note: "No item is losing margin" },
+    costs: ups.length ? { label: "Rising", good: false, note: `${ups.map((f) => String(f.facts.item)).join(", ")} cost more` } : { label: "Steady", good: true, note: "What you buy costs about the same" },
+    owed: owed ? { label: money(owed, currency), good: false, note: "Owed to you" } : { label: "None", good: true, note: "Nobody owes you" },
+  };
+}
+
+/** After reading a receipt: each item against the last time you bought it. */
+export function receiptCheck(read: { item: string; unit_price: number; type: string }[], before: { item: string; type: string; unitPrice: number; date: string }[], currency: string): string[] {
+  const out: string[] = [];
+  for (const r of read.filter((x) => x.type === "purchase")) {
+    const last = before.filter((b) => b.type === "purchase" && b.item === r.item.toLowerCase()).sort((a, b) => b.date.localeCompare(a.date))[0];
+    if (!last) {
+      out.push(`${cap(r.item)}: ${money(r.unit_price, currency)}. First time Siglee has seen this item.`);
+      continue;
+    }
+    const d = Math.round(r.unit_price - last.unitPrice);
+    if (Math.abs(d) < 1) out.push(`${cap(r.item)}: same price as last time (${money(r.unit_price, currency)}).`);
+    else if (d > 0) out.push(`${cap(r.item)}: ${money(d, currency)} more than last time (${money(last.unitPrice, currency)} then, ${money(r.unit_price, currency)} now). Review your selling price.`);
+    else out.push(`${cap(r.item)}: ${money(-d, currency)} cheaper than last time. Good buy.`);
+  }
+  return out;
 }

@@ -27,7 +27,7 @@ test("plain words: Ada's day, explained without jargon", () => {
   assert.equal(top.title, "Tomato is getting more expensive");
   assert.match(top.why!, /₦15,402 more next month/);
   assert.ok(sh.some((x) => x.title === "You may be paying too much for flour"));
-  assert.ok(sh.some((x) => x.title === "Your tomato price is normal"));
+  assert.ok(sh.some((x) => x.title === "You're paying the same as other shops for tomato"));
   assert.ok(id.some((x) => /Collect ₦86,000 from Mr. Bello/.test(x.title)));
   const all = [...h, ...sh].map((x) => `${x.title} ${x.body} ${x.todo ?? ""}`).join(" ");
   assert.doesNotMatch(all, /volatility|sentiment|signal|analytics|intelligence|landscape/i, "no jargon");
